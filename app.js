@@ -119,7 +119,7 @@ function render(){
   // challenges
   const ch=todayChal(),dn=S.done[k]||[];
   $('cCount').textContent=dn.length+' av 3 klart';
-  $('chal').innerHTML=ch.map(c=>{const ok=dn.includes(c[0]);return `<div class="chal${ok?' done':''}"><h3>${esc(ctext(c))}</h3><div class="rw"><span>+${c[2]} XP</span><span>+${c[3]} mynter</span></div><button data-c="${c[0]}" class="${ok?'':'btn'}" ${ok?'aria-pressed="true"':''}>${ok?'Klart! Angre':'Fullført'}</button></div>`}).join('');
+  $('chal').innerHTML=ch.map(c=>{const ok=dn.includes(c[0]);return `<div class="chal${ok?' done':''}"><h3>${esc(ctext(c))}</h3>${DK(ctext(c))?`<button type="button" class="btn-ghost" data-demo="${esc(ctext(c))}" style="min-height:36px;padding:4px 12px">Se øvelsen</button>`:''}<div class="rw"><span>+${c[2]} XP</span><span>+${c[3]} mynter</span></div><button data-c="${c[0]}" class="${ok?'':'btn'}" ${ok?'aria-pressed="true"':''}>${ok?'Klart! Angre':'Fullført'}</button></div>`}).join('');
   // rewards
   $('rew').innerHTML=S.rewards.length?S.rewards.map(r=>`<div class="rrow"><div class="n">${esc(r.name)}<small>${r.cost} mynter${r.n?' · løst inn '+r.n+' gang'+(r.n>1?'er':''):''}</small></div><button data-r="${esc(r.id)}" ${S.coins<r.cost?'disabled':''}>${S.coins<r.cost?'Mangler '+(r.cost-S.coins):'Løs inn'}</button><button class="x" data-rx="${esc(r.id)}" aria-label="Fjern ${esc(r.name)}">×</button></div>`).join(''):'<p class="muted">Ingen belønninger ennå. Legg til noe du har lyst på.</p>';
   // badges
@@ -222,9 +222,18 @@ $('bSet').onclick=()=>{$('setName').value=S.name;$('setGoal').value=S.goal;$('se
 $('setCancel').onclick=()=>$('dSet').close();
 $('fSet').addEventListener('submit',e=>{e.preventDefault();S.name=$('setName').value.trim().slice(0,30);S.goal=Math.min(1500,Math.max(30,Math.round(+$('setGoal').value||150)));S.stepGoal=Math.min(50000,Math.max(1000,Math.round(+$('setSteps').value||8000)));S.gentle=$('setGentle').checked;save();render();$('dSet').close()});
 
+/* ---------- exercise demos (anim.js, local only) ---------- */
+const DK=n=>window.FKDemo?FKDemo.keyFor(n):null;
+function openDemo(name){const k=DK(name);if(!k)return;const i=FKDemo.info(k);$('dmT').textContent=i.name;$('dmCue').innerHTML=i.cues.map(x=>`<li>${esc(x)}</li>`).join('');FKDemo.play($('dmSvg'),k);$('dDemo').showModal()}
+$('dmOk').onclick=()=>$('dDemo').close();
+$('dDemo').addEventListener('close',()=>{if(window.FKDemo)FKDemo.stop($('dmSvg'))});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-demo]');if(!b)return;e.preventDefault();openDemo(b.dataset.demo)});
+const seeBtn=n=>DK(n)?`<button type="button" class="seebtn" data-demo="${esc(n)}" aria-label="Se hvordan: ${esc(n)}">Se</button>`:'';
+
 /* interval session */
 let sLen=10,sLvl=1;
-function sPrev(){$('sPrev').textContent=`${sLen} runder · gir ca. ${Math.round(sLen*3*(1.4+sLvl*.3))} XP${S.gentle?' · skånsom, ingen hopp':''}`}
+function sExList(){const pool=(S.gentle?EXG:EX).filter(x=>x[1]<=sLvl);$('sExList').innerHTML=pool.filter(x=>DK(x[0])).map(x=>`<button type="button" data-demo="${esc(x[0])}">${esc(x[0])}</button>`).join('')}
+function sPrev(){sExList();$('sPrev').textContent=`${sLen} runder · gir ca. ${Math.round(sLen*3*(1.4+sLvl*.3))} XP${S.gentle?' · skånsom, ingen hopp':''}`}
 $('sLen').onclick=e=>{const b=e.target.closest('button');if(!b)return;sLen=+b.dataset.m;segPick($('sLen'),b);sPrev()};
 $('sLevel').onclick=e=>{const b=e.target.closest('button');if(!b)return;sLvl=+b.dataset.l;segPick($('sLevel'),b);sPrev()};
 $('bStart').onclick=()=>{sPrev();$('dSes').showModal()};
@@ -241,12 +250,13 @@ $('sGo').onclick=()=>{
 function tick(first){
   if(!T)return;if(!first&&!T.paused){T.left--;if(T.steps[T.idx].p==='Jobb!')T.worked++;if(T.left<=3&&T.left>0)beep(660)}
   if(T.left<=0){T.idx++;if(T.idx>=T.steps.length){finish(true);return}T.left=T.steps[T.idx].s;beep(T.steps[T.idx].rest?520:990,.3)}
-  const st=T.steps[T.idx];$('tPhase').textContent=st.p;$('tEx').textContent=st.ex;$('tNum').textContent=T.left;
+  const st=T.steps[T.idx];{const nw=st.p==='Jobb!'?st:T.steps.slice(T.idx+1).find(x=>x.p==='Jobb!');const k=nw?DK(nw.ex):null;if(k!==T.dk){T.dk=k;const ok=k&&FKDemo.play($('tDemo'),k);$('tDemo').hidden=!ok;$('tDemo').closest('.timer').classList.toggle('hasdemo',!!ok)}}
+  $('tPhase').textContent=st.p;$('tEx').textContent=st.ex;$('tNum').textContent=T.left;
   $('tRing').classList.toggle('rest',!!st.rest);$('tFg').style.strokeDashoffset=C*(1-T.left/st.s);
   const nx=T.steps.slice(T.idx+1).find(x=>x.p==='Jobb!');$('tNext').textContent=st.rest||!nx?'':'Neste: '+nx.ex;
   $('tRound').textContent=st.i!=null?`Runde ${st.i+1} av ${T.list.length}`:'';
   $('tPause').textContent=T.paused?'Fortsett':'Pause'}
-function finish(done){clearInterval(T.iv);const w=T.worked;T=null;$('dTim').close();
+function finish(done){clearInterval(T.iv);if(window.FKDemo)FKDemo.stop($('tDemo'));const w=T.worked;T=null;$('dTim').close();
   const min=Math.round(w/60*1.5);if(min>=1)addLog('Intervalløkt i Formkamp',min,1.4+sLvl*.3,dkey());else toast('Økta ble for kort til å telle')}
 $('tPause').onclick=()=>{if(T){T.paused=!T.paused;tick(true)}};
 $('tSkip').onclick=()=>{if(T){T.left=0;tick(true)}};
@@ -288,7 +298,7 @@ function renderPlan(){
   P.sections.forEach((sec,si)=>{h+=`<details class="pd"><summary>${esc(sec.h||'Mer')}</summary>`;
     sec.blocks.forEach((b,bi)=>{
       if(b.k==='p')h+=`<p>${rich(b.s)}</p>`;else if(b.k==='note')h+=`<p class="pnote">${rich(b.s)}</p>`;
-      else if(b.k==='ul'||b.k==='ol')h+=(b.g?`<h4>${esc(b.g)}</h4>`:'')+`<${b.k}>${b.items.map(x=>`<li>${rich(x)}</li>`).join('')}</${b.k}>`;
+      else if(b.k==='ul'||b.k==='ol')h+=(b.g?`<h4>${esc(b.g)}</h4>`:'')+`<${b.k}>${b.items.map(x=>`<li>${rich(x)}${seeBtn(x)}</li>`).join('')}</${b.k}>`;
       else if(b.k==='check')h+=(b.g?`<h4>${esc(b.g)}</h4>`:'')+`<div class="pchk">${b.items.map((x,ii)=>{const id=`s${si}b${bi}i${ii}`;return `<label class="chk"><input type="checkbox" data-pc="${id}"${S.planChk[id]?' checked':''}><span>${rich(x)}</span></label>`}).join('')}</div>`;
       else if(b.k==='table')h+=`<table class="pt">${b.head.length?`<thead><tr>${b.head.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead>`:''}<tbody>${b.rows.map(r=>`<tr>${r.map(x=>`<td>${rich(x)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
       else if(b.k==='recipes')h+=b.items.map(r=>`<details class="prec"><summary>${esc(r.n)}</summary><ol>${r.steps.map(x=>`<li>${rich(x)}</li>`).join('')}</ol></details>`).join('')});

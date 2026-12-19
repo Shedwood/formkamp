@@ -186,6 +186,11 @@ dialog::backdrop{background:rgba(10,8,6,.7)}
 .preview{font-size:14px;color:var(--soft)}
 /* timer */
 .timer{text-align:center;padding:28px 24px}
+.demo{display:block;width:min(260px,70vw);aspect-ratio:240/230;margin:0 auto;color:var(--ink)}
+.demo.big{width:100%;max-width:340px;background:var(--bg);border-radius:16px}
+.timer .demo{width:min(220px,58vw)}
+.timer.hasdemo .ring{width:min(150px,40vw);margin:0 auto}
+.seebtn{min-height:32px;padding:4px 12px;border-radius:999px;font-size:14px;font-weight:700;background:transparent;border:2px solid currentColor;margin-left:8px;vertical-align:middle}
 .ring{width:min(260px,70vw);margin:10px auto;display:block}
 .ring circle{fill:none;stroke-width:14}
 .ring .bgc{stroke:var(--line)}
@@ -347,12 +352,14 @@ dialog::backdrop{background:rgba(10,8,6,.7)}
   <div><div style="font-size:14px;font-weight:600;margin-bottom:4px">Nivå</div>
   <div class="seg" id="sLevel"><button data-l="0">Lett</button><button data-l="1" aria-pressed="true">Middels</button><button data-l="2">Tøff</button></div></div>
   <div class="preview" id="sPrev"></div>
+  <div><div style="font-size:14px;font-weight:600;margin-bottom:6px">Se øvelsene</div><div class="pjump" id="sExList" style="margin:0"></div></div>
   <div class="row"><button class="btn-ghost" id="sCancel">Avbryt</button><button class="btn-red" id="sGo">Kjør!</button></div>
 </div></dialog>
 
 <!-- Timer -->
 <dialog id="dTim"><div class="timer">
   <div class="phase" id="tPhase">Gjør deg klar</div>
+  <svg class="demo" id="tDemo" aria-hidden="true"></svg>
   <svg class="ring" id="tRing" viewBox="0 0 200 200"><circle class="bgc" cx="100" cy="100" r="86"/><circle class="fg" id="tFg" cx="100" cy="100" r="86"/>
   <text x="100" y="118" text-anchor="middle" font-family="Archivo Black" font-size="56" fill="currentColor" id="tNum">5</text></svg>
   <div class="ex" id="tEx">Knebøy</div>
@@ -391,6 +398,14 @@ dialog::backdrop{background:rgba(10,8,6,.7)}
   </details>
 </form></dialog>
 
+<!-- Exercise demo -->
+<dialog id="dDemo"><div class="mod">
+  <h2 id="dmT">Øvelse</h2>
+  <svg class="demo big" id="dmSvg"></svg>
+  <ol id="dmCue" style="margin:0;padding-left:22px"></ol>
+  <div class="row"><button type="button" class="btn-red" id="dmOk">Lukk</button></div>
+</div></dialog>
+
 <!-- Confirm -->
 <dialog id="dAsk"><div class="mod"><h2 id="aT"></h2><p id="aP" style="margin:0"></p>
 <div class="row"><button class="btn-ghost" id="aNo">Nei</button><button class="btn-red" id="aYes">Ja</button></div></div></dialog>
@@ -398,6 +413,7 @@ dialog::backdrop{background:rgba(10,8,6,.7)}
 <div class="toast" id="toast" role="status"></div>
 <div class="lvl" id="lvl"><div><div style="font-weight:800;font-size:20px">Nytt nivå</div><h2 id="lvlN">2</h2><p id="lvlT" style="font-size:20px"></p><button class="btn" style="background:#fff;color:#1b1712" id="lvlOk">Fortsett</button></div></div>
 
+<script src="anim.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
