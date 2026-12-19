@@ -371,7 +371,18 @@ function gDraw(){const run=!!G;$('gGo').textContent=run?'Stopp og logg':'Start';
   const km=G?G.km:0,sec=G?Math.max(0,Math.round((Date.now()-G.start)/1000)):0;
   $('gKm').textContent=fmt2(km)+' km';$('gTime').textContent=Math.floor(sec/3600)?Math.floor(sec/3600)+':'+pad(Math.floor(sec%3600/60))+':'+pad(sec%60):Math.floor(sec/60)+':'+pad(sec%60);
   $('gPace').textContent=km>0.05&&sec>30?(km/(sec/3600)).toFixed(1).replace('.',',')+' km/t':'–';
-  $('gState').textContent=run?'Tur pågår':'Klar for tur'}
+  $('gState').textContent=run?'Tur pågår':'Klar for tur';$('gPocket').hidden=!run;
+  if($('dPocket').open){$('pkKm').textContent=$('gKm').textContent;$('pkTime').textContent=$('gTime').textContent}}
+/* lommemodus: svart skjerm, låses opp ved å holde inne i 2 sekunder */
+const PK=2000;let pkT0=0,pkRaf=0;
+function pkReset(){pkT0=0;cancelAnimationFrame(pkRaf);$('pkFg').style.strokeDashoffset=276.5;$('pkHint').textContent='Hold fingeren på skjermen i 2 sekunder for å låse opp'}
+function pkOpen(){if(!G)return;pkReset();$('dPocket').showModal();gDraw()}
+function pkStep(){if(!pkT0)return;const f=Math.min(1,(performance.now()-pkT0)/PK);$('pkFg').style.strokeDashoffset=276.5*(1-f);if(f>=1){pkReset();$('dPocket').close();return}pkRaf=requestAnimationFrame(pkStep)}
+$('gPocket').onclick=pkOpen;
+$('pkArea').addEventListener('pointerdown',e=>{e.preventDefault();pkT0=performance.now();$('pkHint').textContent='Hold …';pkRaf=requestAnimationFrame(pkStep)});
+for(const ev of ['pointerup','pointercancel','pointerleave'])$('pkArea').addEventListener(ev,pkReset);
+$('pkArea').addEventListener('contextmenu',e=>e.preventDefault());
+$('dPocket').addEventListener('cancel',e=>e.preventDefault());
 function gWake(){try{navigator.wakeLock?.request('screen').then(l=>gLock=l).catch(()=>{})}catch(e){}}
 function gWatchStart(){if(!navigator.geolocation){$('gAcc').textContent='Denne enheten har ikke GPS i nettleseren.';return}
   gLast=null;
@@ -386,7 +397,7 @@ function gWatchStart(){if(!navigator.geolocation){$('gAcc').textContent='Denne e
   e=>{$('gAcc').textContent=e.code===1?'Du må gi Formkamp lov til å bruke posisjonen (Innstillinger → Personvern → Stedstjenester).':'Fant ikke GPS-signal ennå …'},
   {enableHighAccuracy:true,maximumAge:0,timeout:20000});
   clearInterval(gTick);gTick=setInterval(gDraw,1000);gWake()}
-function gStop(){if(gWatch!=null)navigator.geolocation.clearWatch(gWatch);gWatch=null;gLast=null;clearInterval(gTick);try{gLock?.release()}catch(e){}gLock=null}
+function gStop(){if($('dPocket').open)$('dPocket').close();if(gWatch!=null)navigator.geolocation.clearWatch(gWatch);gWatch=null;gLast=null;clearInterval(gTick);try{gLock?.release()}catch(e){}gLock=null}
 $('bTour').onclick=()=>{gDraw();$('dTour').showModal()};
 $('gType').onclick=e=>{const b=e.target.closest('button');if(!b||G)return;gType=+b.dataset.t;gDraw()};
 $('gGo').onclick=()=>{
@@ -433,12 +444,26 @@ function parseSteps(h){
   const n=Math.round(+m[1].replace(/[.,]0+$/,'').replace(/\D/g,''));if(!(n>0)||n>150000)return null;
   let d=dkey();if(m[2]){const k=m[2].slice(0,4)+'-'+m[2].slice(4,6)+'-'+m[2].slice(6);if(!isNaN(parseD(k))&&k<=dkey())d=k}
   return{n,d}}
+// Distanse fra Helse: «4,32», «4,32 km», «4 320 m» eller «2,7 mi». Bare tall med 1–2 desimaler regnes som km.
+function parseDist(t){const s=String(t||'').trim().toLowerCase().replace(/[\u00a0\u202f]/g,' ');
+  const m=/^(\d[\d ]{0,6}(?:[.,]\d{1,4})?)\s*(km|kilometer|m|meter|mi|miles?)?$/.exec(s);if(!m)return null;
+  const raw=m[1].replace(/ /g,'');if(!m[2]&&!/^\d{1,2}[.,]\d{1,2}$/.test(raw))return null;
+  let v=+raw.replace(',','.');if(!Number.isFinite(v))return null;
+  if(m[2]==='m'||m[2]==='meter')v/=1000;else if(m[2]&&m[2].startsWith('mi'))v*=1.609344;
+  return v>0&&v<=100?Math.round(v*100)/100:null}
+async function applyDist(km){const k=dkey();
+  const logged=Math.round(S.log.filter(e=>e.d===k&&e.type==='Gåtur').reduce((a,e)=>a+(e.km||0),0)*100)/100;
+  const rest=Math.round((km-logged)*100)/100;
+  if(rest<0.05){toast(`Helse viser ${fmt2(km)} km i dag, og du har allerede logget ${fmt2(logged)} km gåtur`);return}
+  if(!(await ask('Logge gåtur?',`Helse viser ${fmt2(km)} km gått i dag${logged?`, og ${fmt2(logged)} km er allerede logget`:''}. Vil du logge ${fmt2(rest)} km som gåtur? Sjekk minuttene før du lagrer.`)))return;
+  openLog(1,Math.max(5,Math.round(rest*12/5)*5),rest)}
 function applySteps(r){const go=()=>{if(!ready){setTimeout(go,400);return}
     $('skritt').scrollIntoView({block:'start'});$('stDate').value=r.d;
     const cur=S.steps[r.d]||0;
     if(r.n>cur)setSteps(r.d,r.n);else toast(r.n===cur?'Skrittene er allerede oppdatert':'Du har allerede '+cur.toLocaleString('nb-NO')+' skritt denne dagen')};go()}
 $('stPaste').onclick=async()=>{let t='';try{t=await navigator.clipboard.readText()}catch(e){toast('Fikk ikke lese utklippstavlen. Trykk «Lim inn» når iPhonen spør.');return}
-  const r=parseSteps(t);if(!r){toast('Fant ingen skritt fra snarveien på utklippstavlen');return}try{navigator.clipboard.writeText(' ').catch(()=>{})}catch(e){}
+  const dkm=parseDist(t);if(dkm!=null){try{navigator.clipboard.writeText(' ').catch(()=>{})}catch(e){}applyDist(dkm);return}
+  const r=parseSteps(t);if(!r){toast('Fant verken skritt eller distanse fra snarveien på utklippstavlen');return}try{navigator.clipboard.writeText(' ').catch(()=>{})}catch(e){}
   if(r.plain&&!(await ask('Lagre skritt?',`${r.n.toLocaleString('nb-NO')} skritt for i dag.`)))return;applySteps(r)};
 function toSteps(){if(location.hash!=='#skritt')return;$('skritt').scrollIntoView({block:'start'});try{$('stIn').focus({preventScroll:true})}catch(e){}}
 addEventListener('hashchange',toSteps);setTimeout(toSteps,300);

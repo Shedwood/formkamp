@@ -188,6 +188,15 @@ footer{padding:30px 0 50px;color:var(--soft);font-size:14px}
 /* modal */
 dialog{border:0;border-radius:24px;padding:0;max-width:min(560px,94vw);width:100%;background:var(--card);color:var(--ink)}
 dialog::backdrop{background:rgba(10,8,6,.7)}
+#dPocket{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;border-radius:0;background:#000;color:#3a3a3a}
+#dPocket::backdrop{background:#000}
+.pk{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;padding:20px;text-align:center}
+.pkKm{font-family:"Archivo Black";font-size:56px;line-height:1}
+.pkT{font-size:22px;font-weight:700}
+.pkRing{width:90px;height:90px;margin-top:30px}
+.pkRing circle{fill:none;stroke:#1c1c1c;stroke-width:6}
+.pkRing #pkFg{stroke:#555;stroke-dasharray:276.5;stroke-dashoffset:276.5;transform:rotate(-90deg);transform-origin:50% 50%}
+.pkHint{font-size:15px;max-width:260px}
 .mod{padding:24px;display:flex;flex-direction:column;gap:14px}
 .mod h2{font-size:28px}
 .mod label{font-size:14px;font-weight:600;display:flex;flex-direction:column;gap:4px}
@@ -279,17 +288,27 @@ dialog::backdrop{background:rgba(10,8,6,.7)}
     <button type="button" class="btn-ghost" id="stPaste" style="color:#fff;margin-top:8px;width:100%">Lim inn fra snarvei</button>
     <div style="color:#b3a99d;font-size:13px;margin-top:8px">Skriv inn totalen fra Helse-appen eller klokka di. Nettleseren slipper ikke spillet til telefonens skritteller. 100 skritt gir 1 XP, og 500 skritt gir 1 mynt.</div>
     <details class="sc">
-      <summary>Hent skritt automatisk med Snarveier</summary>
+      <summary>Hent skritt og distanse automatisk med Snarveier</summary>
+      <h4 style="margin:12px 0 4px">Snarvei 1: Logg skritt</h4>
       <ol>
         <li>Åpne <b>Snarveier</b>, trykk <b>+</b> og gi snarveien navnet «Logg skritt».</li>
         <li>Legg til <b>Finn Helse-datapunkter</b>. Sett type til <b>Skritt</b> og <b>Startdato</b> til <b>er i dag</b>.</li>
-        <li>Legg til <b>Beregn statistikk</b> og velg <b>Sum</b>.</li>
-        <li>Legg til <b>Rund av tall</b> (til heltall).</li>
+        <li>Legg til <b>Regn ut statistikk</b> og velg <b>Summer</b>.</li>
+        <li>Legg til <b>Rund av</b> og velg <b>Heltall</b>.</li>
         <li>Legg til <b>Kopier til utklippstavle</b>. Første gang spør iPhonen om lov til å lese Helse: svar ja.</li>
         <li>Åpne Formkamp og trykk <b>Lim inn fra snarvei</b> her oppe.</li>
       </ol>
-      <p>Legg snarveien på Hjem-skjermen eller si «Hei Siri, logg skritt». Formkamp spør før tallet lagres for i dag, og lagrer det bare hvis det er høyere enn det som står der fra før. Snarveien sender ingenting ut av telefonen.</p>
-      
+      <h4 style="margin:12px 0 4px">Snarvei 2: Logg gåtur</h4>
+      <p style="margin:0">Henter hvor langt du har gått i dag. iPhonen måler det også med låst skjerm.</p>
+      <ol>
+        <li>Lag en ny snarvei og kall den «Logg gåtur».</li>
+        <li>Legg til <b>Finn Helse-datapunkter</b>. Sett type til <b>Gå- og løpedistanse</b> og <b>Startdato</b> til <b>er i dag</b>.</li>
+        <li>Legg til <b>Regn ut statistikk</b> og velg <b>Summer</b>.</li>
+        <li>Legg til <b>Rund av</b> og velg <b>Hundredeler</b>. Viktig: ikke Heltall.</li>
+        <li>Legg til <b>Kopier til utklippstavle</b>.</li>
+        <li>Åpne Formkamp og trykk <b>Lim inn fra snarvei</b>. Formkamp ser selv at det er distanse.</li>
+      </ol>
+      <p>Legg snarveiene på Hjem-skjermen eller bruk Siri. Formkamp spør alltid før noe lagres. Skritt lagres bare hvis tallet er høyere enn det som står der fra før. For distanse trekker Formkamp fra gåturer du allerede har logget i dag, så ingenting telles to ganger. Helse teller all gåing, også inne. Snarveiene sender ingenting ut av telefonen.</p>
     </details>
   </div>
   <div class="sweek" id="stWeek" aria-label="Skritt siste 7 dager"></div>
@@ -394,8 +413,17 @@ dialog::backdrop{background:rgba(10,8,6,.7)}
   <div class="ex" style="font-size:clamp(48px,14vw,72px)" id="gKm">0,00 km</div>
   <div class="row" style="justify-content:center;margin-top:6px"><div><b id="gTime" style="font-size:22px">0:00</b><div class="next">tid</div></div><div><b id="gPace" style="font-size:22px">–</b><div class="next">snittfart</div></div></div>
   <div class="next" id="gAcc" style="margin-top:10px">Posisjonen brukes bare på denne telefonen og lagres aldri.</div>
-  <p class="preview" style="margin:10px 0 0">Ha appen åpen mens du er på tur. iPhonen stopper GPS-en når appen er i bakgrunnen eller skjermen er låst.</p>
-  <div class="row" style="margin-top:16px"><button class="btn-ghost" id="gCancel">Avbryt</button><button class="btn-red" id="gGo">Start</button></div>
+  <p class="preview" style="margin:10px 0 0">Ha appen åpen mens du er på tur. iPhonen stopper GPS-en når appen er i bakgrunnen eller skjermen er låst. Bruk lommemodus når telefonen skal i lomma.</p>
+  <button type="button" class="btn-ghost" id="gPocket" style="margin-top:14px;width:100%" hidden>Lommemodus: svart skjerm, ingen trykk</button>
+  <div class="row" style="margin-top:10px"><button class="btn-ghost" id="gCancel">Avbryt</button><button class="btn-red" id="gGo">Start</button></div>
+</div></dialog>
+
+<!-- Pocket mode: black screen that ignores touches while the GPS keeps running -->
+<dialog id="dPocket" aria-label="Lommemodus"><div class="pk" id="pkArea">
+  <div class="pkKm" id="pkKm">0,00 km</div>
+  <div class="pkT" id="pkTime">0:00</div>
+  <svg class="pkRing" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><circle id="pkFg" cx="50" cy="50" r="44"/></svg>
+  <div class="pkHint" id="pkHint">Hold fingeren på skjermen i 2 sekunder for å låse opp</div>
 </div></dialog>
 
 <!-- Settings -->
