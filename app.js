@@ -310,7 +310,7 @@ $('planOff').onclick=async()=>{if(!(await ask('Fjerne planen?','Planen slettes f
 /* ---------- jump menu ---------- */
 $('jump').addEventListener('click',e=>{const b=e.target.closest('[data-j]');if(!b)return;const t=$(b.dataset.j);if(t)t.scrollIntoView({behavior:'smooth',block:'start'})});
 {const btns=[...$('jump').querySelectorAll('[data-j]')];let cur=null;
- const mark=()=>{const y=90;let best=null;for(const b of btns){const t=$(b.dataset.j);if(!t||t.hidden)continue;if(t.getBoundingClientRect().top<=y)best=b}if(innerHeight+scrollY>=document.documentElement.scrollHeight-4)best=btns[btns.length-1];best=best||btns[0];
+ const mark=()=>{const y=110;let best=null;for(const b of btns){const t=$(b.dataset.j);if(!t||t.hidden)continue;if(t.getBoundingClientRect().top<=y)best=b}if(innerHeight+scrollY>=document.documentElement.scrollHeight-4)best=btns[btns.length-1];best=best||btns[0];
    if(best!==cur){cur=best;for(const b of btns)b.setAttribute('aria-current',b===best);const w=$('jump').firstElementChild;const l=best.offsetLeft-16;if(l<w.scrollLeft||best.offsetLeft+best.offsetWidth>w.scrollLeft+w.clientWidth)w.scrollTo({left:Math.max(0,l),behavior:'smooth'})}};
  let raf=0;addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;mark()})},{passive:true});setTimeout(mark,200)}
 
