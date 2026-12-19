@@ -1,5 +1,7 @@
 // Kjør aldri inne i en annen side (hindrer klikkfeller)
 if(window.top!==window.self){document.documentElement.textContent='';throw new Error('framed')}
+// Gammel side med ny kode (eller omvendt) etter en oppdatering: last inn på nytt én gang
+if(!document.getElementById('jump')){let n=0;try{n=+sessionStorage.getItem('fk-reload')||0;sessionStorage.setItem('fk-reload',n+1)}catch(e){n=9}if(n<1){location.reload();throw new Error('reload')}}else{try{sessionStorage.removeItem('fk-reload')}catch(e){}}
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -383,7 +385,7 @@ function readLocal(){try{const r=localStorage.getItem(LS);return r?JSON.parse(r)
 function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){toast('Kunne ikke lagre. Er lagringen full?')}}
 function boot(){S=norm(readLocal());mode='lokal';ready=true;render();
   try{navigator.storage?.persist?.()}catch(e){}
-  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+  if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;let done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||done||(typeof G!=='undefined'&&G)||document.querySelector('dialog[open]'))return;done=true;location.reload()});navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{try{r.update()}catch(e){}}).catch(()=>{})}
   resumeTour()}
 boot();
 $('scUrl')&&($('scUrl').textContent='');

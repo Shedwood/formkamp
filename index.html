@@ -194,8 +194,8 @@ dialog::backdrop{background:rgba(10,8,6,.7)}
 .next{color:var(--soft);font-size:14px}
 /* toast & levelup */
 .bak{border-top:1px solid var(--line);padding-top:10px}.bak summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(140%);background:var(--ink);color:var(--bg);padding:14px 20px;border-radius:14px;font-weight:800;z-index:50;transition:transform .35s;max-width:92vw;text-align:center}
-.toast.on{transform:translateX(-50%) translateY(0)}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(calc(100% + 60px + env(safe-area-inset-bottom)));visibility:hidden;background:var(--ink);color:var(--bg);padding:14px 20px;border-radius:14px;font-weight:800;z-index:50;transition:transform .35s,visibility .35s;max-width:92vw;text-align:center}
+.toast.on{transform:translateX(-50%) translateY(0);visibility:visible}
 .lvl{position:fixed;inset:0;display:none;place-items:center;background:rgba(232,67,43,.94);color:#fff;z-index:60;text-align:center;padding:20px}
 .lvl.on{display:grid}
 .lvl h2{font-size:clamp(44px,10vw,88px)}
