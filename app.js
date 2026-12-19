@@ -317,9 +317,11 @@ function boot(){S=norm(readLocal());mode='lokal';ready=true;render();
   if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
   resumeTour()}
 boot();
-$('scUrl').textContent='skritt[Avrundet tall]d[Formatert dato]';
+$('scUrl')&&($('scUrl').textContent='');
 function parseSteps(h){
-  h=String(h||'').trim();const i=h.indexOf('skritt');if(i<0)return null;h=h.slice(i+6);
+  h=String(h||'').trim();
+  if(/^[\d\s.,\u00a0\u202f]{1,12}$/.test(h)){const n=Math.round(+h.replace(/[\s\u00a0\u202f]/g,'').replace(/[.,]0+$/,'').replace(/\D/g,''));return n>0&&n<=150000?{n,d:dkey(),plain:true}:null}
+  const i=h.indexOf('skritt');if(i<0)return null;h=h.slice(i+6);
   const m=/^(.+?)(?:d(\d{8}))?$/.exec(h);if(!m)return null;
   const n=Math.round(+m[1].replace(/[.,]0+$/,'').replace(/\D/g,''));if(!(n>0)||n>150000)return null;
   let d=dkey();if(m[2]){const k=m[2].slice(0,4)+'-'+m[2].slice(4,6)+'-'+m[2].slice(6);if(!isNaN(parseD(k))&&k<=dkey())d=k}
@@ -329,7 +331,8 @@ function applySteps(r){const go=()=>{if(!ready){setTimeout(go,400);return}
     const cur=S.steps[r.d]||0;
     if(r.n>cur)setSteps(r.d,r.n);else toast(r.n===cur?'Skrittene er allerede oppdatert':'Du har allerede '+cur.toLocaleString('nb-NO')+' skritt denne dagen')};go()}
 $('stPaste').onclick=async()=>{let t='';try{t=await navigator.clipboard.readText()}catch(e){toast('Fikk ikke lese utklippstavlen. Trykk «Lim inn» når iPhonen spør.');return}
-  const r=parseSteps(t);if(!r){toast('Fant ingen skritt fra snarveien på utklippstavlen');return}try{navigator.clipboard.writeText(' ').catch(()=>{})}catch(e){}applySteps(r)};
+  const r=parseSteps(t);if(!r){toast('Fant ingen skritt fra snarveien på utklippstavlen');return}try{navigator.clipboard.writeText(' ').catch(()=>{})}catch(e){}
+  if(r.plain&&!(await ask('Lagre skritt?',`${r.n.toLocaleString('nb-NO')} skritt for i dag.`)))return;applySteps(r)};
 function toSteps(){if(location.hash!=='#skritt')return;$('skritt').scrollIntoView({block:'start'});try{$('stIn').focus({preventScroll:true})}catch(e){}}
 addEventListener('hashchange',toSteps);setTimeout(toSteps,300);
 }
