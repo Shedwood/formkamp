@@ -277,6 +277,9 @@ function renderPlan(){
   if(P.week){const d=P.week[di];const str=/styrke/i.test(d.a);
     h+=`<div class="ptoday"><div class="muted">I dag, ${DOW[di].toLowerCase()}</div><h3>${esc(d.a)}</h3><div class="ptime">${esc(d.t)}</div>${P.tip?`<p>${rich(P.tip)}</p>`:''}
       <div class="row"><button type="button" class="btn-red" data-pa="tour">Start GPS-tur</button>${str?'<button type="button" class="btn" data-pa="str">Logg styrkeøkt</button>':'<button type="button" class="btn-ghost" data-pa="log">Logg økt</button>'}</div></div>`}
+  const SHORT={'Styrkeøkt hjemme':'Styrke','Slik spiser du':'Kosthold','Frokost og lunsj':'Frokost og lunsj','5 middager':'Middager','Handleliste':'Handleliste'};
+  const chips=(P.week?[['Ukeplan',0]]:[]).concat(P.sections.map((x,i)=>[SHORT[x.h]||(/^Husk/.test(x.h)?'Husk':x.h||'Mer'),i+(P.week?1:0)]));
+  if(chips.length>1)h+=`<div class="pjump" aria-label="Hopp i planen">${chips.map(c=>`<button type="button" data-pj="${c[1]}">${esc(c[0])}</button>`).join('')}</div>`;
   if(P.milestone&&days>=P.milestone.days)h+=`<div class="pmile"><b>${esc(P.milestone.h||'Tid for å øke')}</b><ul>${P.milestone.items.map(x=>`<li>${rich(x)}</li>`).join('')}</ul></div>`;
   else if(P.milestone)h+=`<div class="muted" style="margin:10px 0 0">Dag ${days+1} av planen. Om ${P.milestone.days-days} dager er det tid for å øke.</div>`;
   if(P.week)h+=`<details class="pd"><summary>Ukeplan</summary><table class="pt"><tbody>${P.week.map((d,i)=>`<tr${i===di?' class="on"':''}><td>${DOW[i]}</td><td>${esc(d.a)}</td><td>${esc(d.t)}</td></tr>`).join('')}</tbody></table></details>`;
@@ -291,7 +294,8 @@ function renderPlan(){
     h+='</details>'});
   $('planBody').innerHTML=h}
 $('planBody').addEventListener('change',e=>{const id=e.target.dataset&&e.target.dataset.pc;if(!id)return;if(e.target.checked)S.planChk[id]=1;else delete S.planChk[id];save()});
-$('planBody').addEventListener('click',e=>{const b=e.target.closest('[data-pa]');if(!b)return;const a=b.dataset.pa;
+$('planBody').addEventListener('click',e=>{const j=e.target.closest('[data-pj]');if(j){const d=$('planBody').querySelectorAll('details.pd')[+j.dataset.pj];if(d){d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'})}return}
+  const b=e.target.closest('[data-pa]');if(!b)return;const a=b.dataset.pa;
   if(a==='tour')$('bTour').click();else if(a==='str')openLog(3,20);else if(a==='log')openLog(1,30);
   else if(a==='reset'){const pre='s'+b.dataset.s+'b';for(const k of Object.keys(S.planChk))if(k.startsWith(pre))delete S.planChk[k];save();renderPlan();const d=$('planBody').querySelectorAll('details.pd')[+b.dataset.s+(S.plan.week?1:0)];if(d)d.open=true}});
 function loadPlan(txt){let o;try{o=JSON.parse(String(txt).trim())}catch(e){toast('Fant ingen gyldig plan i teksten');return}
@@ -302,6 +306,13 @@ function loadPlan(txt){let o;try{o=JSON.parse(String(txt).trim())}catch(e){toast
 $('planFile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;if(f.size>200000){toast('Filen er for stor til å være en plan');return}const r=new FileReader();r.onload=()=>loadPlan(r.result);r.readAsText(f)});
 $('planLoad').onclick=()=>loadPlan($('planIn').value);
 $('planOff').onclick=async()=>{if(!(await ask('Fjerne planen?','Planen slettes fra denne telefonen. Treningsloggen og fremgangen din blir ikke rørt.')))return;S.plan=null;S.planChk={};save();renderPlan();toast('Planen er fjernet')};
+
+/* ---------- jump menu ---------- */
+$('jump').addEventListener('click',e=>{const b=e.target.closest('[data-j]');if(!b)return;const t=$(b.dataset.j);if(t)t.scrollIntoView({behavior:'smooth',block:'start'})});
+{const btns=[...$('jump').querySelectorAll('[data-j]')];let cur=null;
+ const mark=()=>{const y=90;let best=null;for(const b of btns){const t=$(b.dataset.j);if(!t||t.hidden)continue;if(t.getBoundingClientRect().top<=y)best=b}if(innerHeight+scrollY>=document.documentElement.scrollHeight-4)best=btns[btns.length-1];best=best||btns[0];
+   if(best!==cur){cur=best;for(const b of btns)b.setAttribute('aria-current',b===best);const w=$('jump').firstElementChild;const l=best.offsetLeft-16;if(l<w.scrollLeft||best.offsetLeft+best.offsetWidth>w.scrollLeft+w.clientWidth)w.scrollTo({left:Math.max(0,l),behavior:'smooth'})}};
+ let raf=0;addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;mark()})},{passive:true});setTimeout(mark,200)}
 
 /* ---------- backup ---------- */
 $('bakCopy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S));toast('Fremgangen er kopiert. Lim den inn, og kopier noe annet etterpå så den ikke blir liggende på utklippstavlen.')}catch(e){$('bakIn').value=JSON.stringify(S);$('bakIn').select();toast('Kunne ikke kopiere. Teksten står i feltet, kopier den selv.')}};

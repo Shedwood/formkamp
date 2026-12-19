@@ -49,6 +49,13 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 .muted{color:var(--soft)}
 /* top band */
 .top{background:var(--red);color:#fff}
+.jump{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:2px solid var(--line);padding-top:env(safe-area-inset-top)}
+.jump .wrap{display:flex;gap:8px;overflow-x:auto;padding-block:8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.jump .wrap::-webkit-scrollbar{display:none}
+.jump button,.pjump button{flex:none;min-height:36px;padding:6px 14px;border-radius:999px;background:var(--card);color:var(--ink);border:2px solid var(--line);font-weight:700;font-size:15px;white-space:nowrap}
+.jump button[aria-current=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pjump{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px}
+#arena,#skritt,#plan,#utfordringer,#belonning,#merker,#historikk,.pd{scroll-margin-top:calc(64px + env(safe-area-inset-top))}
 .top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:14px 28px;padding-block:18px}
 .logo{font-size:clamp(28px,4vw,40px);margin-right:auto}
 .stat{display:flex;flex-direction:column;line-height:1.1}
@@ -208,7 +215,10 @@ dialog::backdrop{background:rgba(10,8,6,.7)}
   <button class="btn-ghost" id="bSet" style="color:#fff">Profil</button>
 </div></header>
 
-<div class="arena"><div class="wrap">
+<nav class="jump" id="jump" aria-label="Hopp til"><div class="wrap">
+  <button type="button" data-j="arena">Trening</button><button type="button" data-j="skritt">Skritt</button><button type="button" data-j="plan" id="jPlan">Min plan</button><button type="button" data-j="utfordringer">Utfordringer</button><button type="button" data-j="belonning">Belønninger</button><button type="button" data-j="merker">Merker</button><button type="button" data-j="historikk">Historikk</button>
+</div></nav>
+<div class="arena" id="arena"><div class="wrap">
   <div class="stage" id="stage">
     <div class="ground"></div>
     <div><span class="muted" style="color:#b3a99d" id="bWeek">Ukens boss</span><h3 id="bName">Sofamonsteret</h3></div>
@@ -276,12 +286,12 @@ dialog::backdrop{background:rgba(10,8,6,.7)}
   <div id="planBody" hidden></div>
 </div></section>
 
-<section><div class="wrap">
+<section id="utfordringer"><div class="wrap">
   <div class="head"><div><h2>Dagens utfordringer</h2><div class="muted" id="cSub">Nye hver dag. Klar alle tre for 30 bonusmynter.</div></div><div class="muted" id="cCount">0 av 3</div></div>
   <div class="grid3" id="chal"></div>
 </div></section>
 
-<section class="band2"><div class="wrap two">
+<section class="band2" id="belonning"><div class="wrap two">
   <div>
     <h2>Belønningsbanken</h2>
     <p class="muted" style="margin:6px 0 0">Bestem selv hva myntene er verdt. Legg inn noe du virkelig vil ha, og løs det inn når du har tjent det.</p>
@@ -293,13 +303,13 @@ dialog::backdrop{background:rgba(10,8,6,.7)}
     </form>
   </div>
   <div>
-    <h2>Merker</h2>
+    <h2 id="merker">Merker</h2>
     <p class="muted" style="margin:6px 0 0" id="bdSub">0 av 0 låst opp</p>
     <div class="badges" id="badges"></div>
   </div>
 </div></section>
 
-<section><div class="wrap">
+<section id="historikk"><div class="wrap">
   <div class="head"><h2>Historikk</h2></div>
   <div class="hist">
     <ul class="log" id="log"></ul>
