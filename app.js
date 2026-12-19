@@ -21,6 +21,10 @@ const CHAL=[
  ['cardio','Løp, sykle eller svøm i 20 minutter',80,20],['wall','Veggsitt: 3 × 45 sekunder',50,12],['phone','Gå en tur uten mobil',50,12],
  ['burpee','20 burpees',70,18],['dance','Dans til tre sanger',40,10],['bridge','3 × 15 seteløft',40,10]];
 const EX=[['Knebøy',0],['Jumping jacks',0],['Seteløft',0],['Høye kneløft',0],['Superman',0],['Armhevinger',1],['Utfall',1],['Planke',1],['Mountain climbers',1],['Sidelengs planke',1],['Burpees',2],['Hoppende knebøy',2],['Skøyteløperhopp',2],['Hoppende utfall',2]];
+/* Skånsom modus: ingen hopp eller støt, samme nivåer */
+const EXG=[['Knebøy ned mot stol',0],['Trinn ut til siden',0],['Seteløft',0],['Marsj på stedet',0],['Superman',0],['Armhevinger mot vegg',0],['Utfall bakover med støtte',1],['Planke på knærne',1],['Fjellklatrer mot benk, rolig',1],['Sidelengs planke på knærne',1],['Step-up på trappetrinn',2],['Knebøy med armstrekk',2],['Rask marsj med armsving',2],['Sakte utfall bakover',2]];
+const CHALG={squat:'50 knebøy ned mot en stol i løpet av dagen',push:'30 armhevinger mot vegg eller benk',lunge:'20 utfall bakover, hold deg i en stol',cardio:'Gå raskt, sykle eller svøm i 20 minutter',burpee:'10 minutter rask gange',wall:'Veggsitt: 3 × 20 sekunder',plank:'Planke i 1 minutt totalt (knærne i gulvet er lov)'};
+const ctext=c=>S.gentle&&CHALG[c[0]]||c[1];
 const BOSSES=[['Sofamonsteret','#7a5cff'],['Snooze-dragen','#2bb3a3'],['Pizzatrollet','#f08a24'],['Skjermzombien','#5b8c3a'],['Unnskyldningsspøkelset','#9aa6b8'],['Brusbeistet','#c83a6b']];
 const TITLES=[[1,'Sofasliter','#8a8178'],[3,'Trappeløper','#2449ff'],[5,'Svettebanditt','#e8432b'],[8,'Jernvilje','#1b1712'],[12,'Formkonge','#c99a00'],[18,'Legende','#7a5cff']];
 const BADGES=[
@@ -44,7 +48,7 @@ const BADGES=[
  ['stp1m','Millionær','1 million skritt totalt',s=>Object.values(s.steps).reduce((a,n)=>a+n,0)>=1e6],
  ['treat','Belønnet','Løs inn en belønning',s=>s.redeemed>=1]];
 
-const fresh=()=>({v:1,name:'',goal:150,stepGoal:8000,steps:{},xp:0,coins:0,best:0,log:[],done:{},rewards:[{id:'r1',name:'Kaffe og bolle på kafé',cost:80,n:0},{id:'r2',name:'Ny treningstopp',cost:400,n:0},{id:'r3',name:'Massasje',cost:900,n:0}],badges:{},bosses:{},redeemed:0,bonus:{}});
+const fresh=()=>({v:1,name:'',gentle:false,goal:150,stepGoal:8000,steps:{},xp:0,coins:0,best:0,log:[],done:{},rewards:[{id:'r1',name:'Kaffe og bolle på kafé',cost:80,n:0},{id:'r2',name:'Ny treningstopp',cost:400,n:0},{id:'r3',name:'Massasje',cost:900,n:0}],badges:{},bosses:{},redeemed:0,bonus:{}});
 let S=fresh(),ready=false,mode='lokal',docRef=null;
 const LS='formkamp-v1';
 
@@ -112,7 +116,7 @@ function render(){
   // challenges
   const ch=todayChal(),dn=S.done[k]||[];
   $('cCount').textContent=dn.length+' av 3 klart';
-  $('chal').innerHTML=ch.map(c=>{const ok=dn.includes(c[0]);return `<div class="chal${ok?' done':''}"><h3>${c[1]}</h3><div class="rw"><span>+${c[2]} XP</span><span>+${c[3]} mynter</span></div><button data-c="${c[0]}" class="${ok?'':'btn'}" ${ok?'aria-pressed="true"':''}>${ok?'Klart! Angre':'Fullført'}</button></div>`}).join('');
+  $('chal').innerHTML=ch.map(c=>{const ok=dn.includes(c[0]);return `<div class="chal${ok?' done':''}"><h3>${esc(ctext(c))}</h3><div class="rw"><span>+${c[2]} XP</span><span>+${c[3]} mynter</span></div><button data-c="${c[0]}" class="${ok?'':'btn'}" ${ok?'aria-pressed="true"':''}>${ok?'Klart! Angre':'Fullført'}</button></div>`}).join('');
   // rewards
   $('rew').innerHTML=S.rewards.length?S.rewards.map(r=>`<div class="rrow"><div class="n">${esc(r.name)}<small>${r.cost} mynter${r.n?' · løst inn '+r.n+' gang'+(r.n>1?'er':''):''}</small></div><button data-r="${esc(r.id)}" ${S.coins<r.cost?'disabled':''}>${S.coins<r.cost?'Mangler '+(r.cost-S.coins):'Løs inn'}</button><button class="x" data-rx="${esc(r.id)}" aria-label="Fjern ${esc(r.name)}">×</button></div>`).join(''):'<p class="muted">Ingen belønninger ennå. Legg til noe du har lyst på.</p>';
   // badges
@@ -211,13 +215,13 @@ $('fLog').addEventListener('submit',e=>{e.preventDefault();const m=+$('lMin').va
   addLog(ty[0],Math.min(600,m),+(lInt*ty[1]/1.2).toFixed(2),$('lDate').value||dkey(),ty[2]?lKm():0,ty[2]||0,lInt);$('dLog').close()});
 
 /* settings */
-$('bSet').onclick=()=>{$('setName').value=S.name;$('setGoal').value=S.goal;$('setSteps').value=S.stepGoal;$('dSet').showModal()};
+$('bSet').onclick=()=>{$('setName').value=S.name;$('setGoal').value=S.goal;$('setSteps').value=S.stepGoal;$('setGentle').checked=!!S.gentle;$('dSet').showModal()};
 $('setCancel').onclick=()=>$('dSet').close();
-$('fSet').addEventListener('submit',e=>{e.preventDefault();S.name=$('setName').value.trim().slice(0,30);S.goal=Math.min(1500,Math.max(30,Math.round(+$('setGoal').value||150)));S.stepGoal=Math.min(50000,Math.max(1000,Math.round(+$('setSteps').value||8000)));save();render();$('dSet').close()});
+$('fSet').addEventListener('submit',e=>{e.preventDefault();S.name=$('setName').value.trim().slice(0,30);S.goal=Math.min(1500,Math.max(30,Math.round(+$('setGoal').value||150)));S.stepGoal=Math.min(50000,Math.max(1000,Math.round(+$('setSteps').value||8000)));S.gentle=$('setGentle').checked;save();render();$('dSet').close()});
 
 /* interval session */
 let sLen=10,sLvl=1;
-function sPrev(){$('sPrev').textContent=`${sLen} runder · gir ca. ${Math.round(sLen*3*(1.4+sLvl*.3))} XP`}
+function sPrev(){$('sPrev').textContent=`${sLen} runder · gir ca. ${Math.round(sLen*3*(1.4+sLvl*.3))} XP${S.gentle?' · skånsom, ingen hopp':''}`}
 $('sLen').onclick=e=>{const b=e.target.closest('button');if(!b)return;sLen=+b.dataset.m;segPick($('sLen'),b);sPrev()};
 $('sLevel').onclick=e=>{const b=e.target.closest('button');if(!b)return;sLvl=+b.dataset.l;segPick($('sLevel'),b);sPrev()};
 $('bStart').onclick=()=>{sPrev();$('dSes').showModal()};
@@ -227,7 +231,7 @@ function beep(f=880,d=.12){try{ac=ac||new AudioContext();const o=ac.createOscill
 const C=2*Math.PI*86;$('tFg').style.strokeDasharray=C;
 $('sGo').onclick=()=>{
   try{ac=ac||new AudioContext();ac.resume()}catch(e){}
-  const pool=EX.filter(x=>x[1]<=sLvl);const seed=Date.now();const list=[];for(let i=0;i<sLen;i++)list.push(pool[(seed+i*7)%pool.length][0]);
+  const pool=(S.gentle?EXG:EX).filter(x=>x[1]<=sLvl);const seed=Date.now();const list=[];for(let i=0;i<sLen;i++)list.push(pool[(seed+i*7)%pool.length][0]);
   const steps=[{p:'Gjør deg klar',ex:list[0],s:5,rest:1}];list.forEach((x,i)=>{steps.push({p:'Jobb!',ex:x,s:40,i});if(i<list.length-1)steps.push({p:'Pust ut',ex:'Neste: '+list[i+1],s:20,rest:1})});
   T={steps,idx:0,left:5,paused:false,list,worked:0};$('dSes').close();$('dTim').showModal();tick(true);
   T.iv=setInterval(()=>tick(false),1000)};
@@ -300,7 +304,7 @@ $('bakWipe').onclick=async()=>{$('dSet').close();if(!(await ask('Slette alt?','A
 function norm(o){const f=fresh();if(!o||typeof o!=='object'||Array.isArray(o))return f;
   const num=(v,lo,hi,def=0)=>{v=+v;return Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):def},str=(v,n)=>typeof v==='string'?v.slice(0,n):'',isD=k=>/^\d{4}-\d{2}-\d{2}$/.test(k),obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
   const CIDS=new Set(CHAL.map(c=>c[0])),BIDS=new Set(BADGES.map(b=>b[0]));
-  f.name=str(o.name,30);f.goal=Math.round(num(o.goal,30,1500,150));f.stepGoal=Math.round(num(o.stepGoal,1000,50000,8000));
+  f.name=str(o.name,30);f.gentle=o.gentle===true;f.goal=Math.round(num(o.goal,30,1500,150));f.stepGoal=Math.round(num(o.stepGoal,1000,50000,8000));
   f.xp=Math.round(num(o.xp,0,1e8));f.coins=Math.round(num(o.coins,0,1e8));f.best=Math.round(num(o.best,0,1e5));f.redeemed=Math.round(num(o.redeemed,0,1e6));
   if(Array.isArray(o.log))f.log=o.log.slice(-800).filter(e=>e&&isD(e.d)).map(e=>{const x={t:Math.round(num(e.t,0,1e14)),d:e.d,type:str(e.type,40)||'Annet',min:Math.round(num(e.min,0,600)),int:num(e.int,0,3,1),xp:Math.round(num(e.xp,0,1e6)),c:Math.round(num(e.c,0,1e6))};if(+e.km>0)x.km=Math.round(num(e.km,0,500)*100)/100;if(+e.lv>0)x.lv=num(e.lv,1,2,1.5);return x});
   if(Array.isArray(o.rewards))f.rewards=o.rewards.slice(0,50).filter(r=>r&&str(r.name,60).trim()).map((r,i)=>({id:/^[\w-]{1,40}$/.test(r.id)?r.id:'r'+i+'x',name:str(r.name,60),cost:Math.round(num(r.cost,1,1e7,100)),n:Math.round(num(r.n,0,1e5))}));
