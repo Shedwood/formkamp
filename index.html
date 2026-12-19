@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; worker-src 'self'; manifest-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#e8432b">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Formkamp">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Formkamp</title>
+<style>
+@font-face{font-family:Archivo;font-weight:400;font-display:swap;src:url(fonts/archivo-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Archivo;font-weight:600;font-display:swap;src:url(fonts/archivo-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Archivo;font-weight:800;font-display:swap;src:url(fonts/archivo-latin-800-normal.woff2) format("woff2")}
+@font-face{font-family:"Archivo Black";font-weight:400;font-display:swap;src:url(fonts/archivo-black-latin-400-normal.woff2) format("woff2")}
+.top{padding-top:env(safe-area-inset-top)}footer{padding-bottom:calc(50px + env(safe-area-inset-bottom))}
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f2ea,#15120f);--ink:light-dark(#1b1712,#f3eee6);--soft:light-dark(#6b6157,#b3a99d);
+--card:light-dark(#fff,#221d18);--line:light-dark(#e3dccf,#3a322a);
+--red:#e8432b;--redd:light-dark(#c9341f,#ff6a4f);--blue:#2449ff;--blued:light-dark(#2449ff,#7d93ff);--gold:#ffc83d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Archivo Black",Archivo,sans-serif;line-height:1.05;margin:0;font-weight:400}
+h2{font-size:clamp(26px,4vw,36px)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,3vw,32px)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:10px 18px;font-weight:800}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--blued);outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,select{font-size:16px;min-height:44px;border:2px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px;width:100%}
+.btn{background:var(--ink);color:var(--bg)}
+.btn-red{background:var(--red);color:#fff}
+.btn-blue{background:var(--blue);color:#fff}
+.btn-ghost{background:transparent;border:2px solid currentColor}
+.muted{color:var(--soft)}
+/* top band */
+.top{background:var(--red);color:#fff}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:14px 28px;padding-block:18px}
+.logo{font-size:clamp(28px,4vw,40px);margin-right:auto}
+.stat{display:flex;flex-direction:column;line-height:1.1}
+.stat b{font-family:"Archivo Black";font-size:24px;font-weight:400}
+.stat span{font-size:13px;opacity:.9}
+.xpbar{height:10px;width:min(220px,40vw);background:rgba(0,0,0,.25);border-radius:9px;overflow:hidden;margin-top:6px}
+.xpbar i{display:block;height:100%;background:var(--gold);width:0;transition:width .6s}
+.sync{font-size:13px;opacity:.9}
+/* arena */
+.arena{background:var(--red);color:#fff;padding-bottom:40px}
+.arena .wrap{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px}
+@media(max-width:820px){.arena .wrap{grid-template-columns:minmax(0,1fr)}}
+.stage{background:#1b1712;border-radius:22px;padding:22px;position:relative;overflow:hidden;min-height:340px;display:flex;flex-direction:column}
+.stage h3{font-size:clamp(22px,3vw,30px)}
+.fight{display:grid;grid-template-columns:1fr 1.3fr;align-items:end;gap:10px;flex:1;margin-top:12px}
+.fight svg{width:100%;height:auto;max-height:240px}
+.hp{height:18px;border-radius:9px;background:#3a322a;overflow:hidden;margin-top:12px}
+.hp i{display:block;height:100%;background:var(--red);transition:width .8s}
+.hpinfo{display:flex;justify-content:space-between;font-size:14px;margin-top:6px;color:#d8cfc3;flex-wrap:wrap;gap:4px}
+.ground{position:absolute;left:0;right:0;bottom:0;height:26%;background:#2a231c;z-index:0}
+.stage>*:not(.ground){position:relative;z-index:1}
+.hit{animation:hit .5s}
+@keyframes hit{20%{transform:translateX(-8px) rotate(-3deg)}40%{transform:translateX(8px) rotate(3deg)}60%{transform:translateX(-4px)}}
+.side{display:flex;flex-direction:column;gap:14px}
+.hero{display:flex;gap:16px;align-items:center;background:rgba(0,0,0,.16);border-radius:22px;padding:18px}
+.hero svg{width:96px;flex:none}
+.hero h3{font-size:24px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:12px}.actions .gps{grid-column:1/-1;background:#ffc83d;color:#1b1712;min-height:64px}
+.actions button{min-height:84px;font-size:18px;text-align:left;padding:14px 18px;border-radius:18px}
+.actions small{display:block;font-weight:400;font-size:14px;opacity:.85}
+.wk{display:flex;gap:6px;align-items:end;height:92px;background:rgba(0,0,0,.16);border-radius:18px;padding:12px 14px 8px}
+.wk div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:end;font-size:13px}
+.wk i{display:block;width:100%;max-width:28px;background:var(--gold);border-radius:6px 6px 2px 2px;min-height:3px}
+.wk .today{font-weight:800}
+/* steps */
+.steps{background:#1b1712;color:#fff;padding:34px 0}
+.steps .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:center}
+@media(max-width:820px){.steps .wrap{grid-template-columns:minmax(0,1fr)}}
+.big{font-family:"Archivo Black";font-size:clamp(48px,9vw,80px);line-height:1}
+.sbar{height:16px;background:#3a322a;border-radius:9px;overflow:hidden;margin:12px 0 6px}
+.sbar i{display:block;height:100%;background:var(--gold);transition:width .6s}
+.sform{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:8px;margin-top:14px}
+.sform input{background:#2a231c;border-color:#3a322a;color:#fff}
+@media(max-width:600px){.sform{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.sform button{grid-column:1/-1}}
+.sc{margin-top:14px;font-size:14px;color:#e8e0d5}.sc summary{cursor:pointer;font-weight:800;color:#fff;min-height:44px;display:flex;align-items:center}.sc ol{padding-left:20px;margin:6px 0}.sc li{margin:4px 0}.sc code{background:#2a231c;padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+.sweek{display:flex;gap:6px;align-items:end;height:130px}
+.sweek div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:end;gap:4px;height:100%;font-size:12px;color:#d8cfc3}
+.sweek i{display:block;width:100%;max-width:34px;background:#5b4f45;border-radius:6px 6px 2px 2px;min-height:3px}
+.sweek i.ok{background:var(--gold)}
+.sweek .today{color:#fff;font-weight:800}
+/* sections */
+section{padding:44px 0}
+.head{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media(max-width:820px){.grid3{grid-template-columns:minmax(0,1fr)}}
+.chal{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.chal h3{font-size:20px;font-family:Archivo;font-weight:800}
+.chal .rw{display:flex;gap:12px;font-size:14px;color:var(--soft)}
+.chal.done{border-color:var(--blued)}
+.chal.done button{background:var(--blue);color:#fff}
+.band2{background:var(--blue);color:#fff}
+.band2 .muted{color:#cfd7ff}
+.band2 input{background:#fff;color:#1b1712;border-color:#fff}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.rew{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.rrow{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.12);border-radius:14px;padding:10px 12px}
+.rrow .n{flex:1;font-weight:800}
+.rrow .n small{display:block;font-weight:400;opacity:.85}
+.rrow button{background:var(--gold);color:#1b1712}
+.rrow .x{background:transparent;color:#fff;min-width:44px;padding:0;font-size:22px}
+.addr{display:grid;grid-template-columns:minmax(0,1fr) 110px auto;gap:8px;margin-top:14px}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;margin-top:14px}
+.badge{background:rgba(255,255,255,.1);border-radius:16px;padding:12px;text-align:center;font-size:13px;line-height:1.3}
+.badge svg{width:52px;height:52px;display:block;margin:0 auto 6px}
+.badge.off{opacity:.38}
+.badge b{display:block;font-size:14px}
+.hist{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px}
+@media(max-width:820px){.hist{grid-template-columns:minmax(0,1fr)}}
+.log{list-style:none;padding:0;margin:0;background:var(--card);border:2px solid var(--line);border-radius:18px}
+.log li{display:flex;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);align-items:center;flex-wrap:wrap}
+.log li:last-child{border:0}
+.log .what{flex:1;font-weight:800}
+.log .what small{display:block;font-weight:400;color:var(--soft)}
+.tot{display:grid;gap:12px}
+.tot div{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px}
+.tot b{font-family:"Archivo Black";font-weight:400;font-size:34px;display:block;line-height:1.1}
+footer{padding:30px 0 50px;color:var(--soft);font-size:14px}
+/* modal */
+dialog{border:0;border-radius:24px;padding:0;max-width:min(560px,94vw);width:100%;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(10,8,6,.7)}
+.mod{padding:24px;display:flex;flex-direction:column;gap:14px}
+.mod h2{font-size:28px}
+.mod label{font-size:14px;font-weight:600;display:flex;flex-direction:column;gap:4px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg button{flex:1;background:var(--bg);border:2px solid var(--line);padding:10px 6px}
+.seg button[aria-pressed=true]:disabled{opacity:1}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.preview{font-size:14px;color:var(--soft)}
+/* timer */
+.timer{text-align:center;padding:28px 24px}
+.ring{width:min(260px,70vw);margin:10px auto;display:block}
+.ring circle{fill:none;stroke-width:14}
+.ring .bgc{stroke:var(--line)}
+.ring .fg{stroke:var(--red);stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dashoffset .25s linear}
+.ring.rest .fg{stroke:var(--blue)}
+.ex{font-family:"Archivo Black";font-size:clamp(26px,6vw,40px);line-height:1.05}
+.phase{font-weight:800;letter-spacing:.02em}
+.next{color:var(--soft);font-size:14px}
+/* toast & levelup */
+.bak{border-top:1px solid var(--line);padding-top:10px}.bak summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(140%);background:var(--ink);color:var(--bg);padding:14px 20px;border-radius:14px;font-weight:800;z-index:50;transition:transform .35s;max-width:92vw;text-align:center}
+.toast.on{transform:translateX(-50%) translateY(0)}
+.lvl{position:fixed;inset:0;display:none;place-items:center;background:rgba(232,67,43,.94);color:#fff;z-index:60;text-align:center;padding:20px}
+.lvl.on{display:grid}
+.lvl h2{font-size:clamp(44px,10vw,88px)}
+.conf{position:fixed;top:-10px;width:10px;height:16px;z-index:61;animation:fall 2.4s ease-in forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.conf{display:none}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <h1 class="logo">Formkamp</h1>
+  <div class="stat"><b id="sLvl">1</b><span>nivå</span></div>
+  <div class="stat"><span id="sXpTxt">0 / 100 XP</span><div class="xpbar"><i id="sXp"></i></div></div>
+  <div class="stat"><b id="sCoins">0</b><span>mynter</span></div>
+  <div class="stat"><b id="sStreak">0</b><span>dager på rad</span></div>
+  <span class="sync" id="sync"></span>
+  <button class="btn-ghost" id="bSet" style="color:#fff">Profil</button>
+</div></header>
+
+<div class="arena"><div class="wrap">
+  <div class="stage" id="stage">
+    <div class="ground"></div>
+    <div><span class="muted" style="color:#b3a99d" id="bWeek">Ukens boss</span><h3 id="bName">Sofamonsteret</h3></div>
+    <div class="fight">
+      <svg id="pSvg" viewBox="0 0 120 160" aria-label="Din figur"></svg>
+      <svg id="bSvg" viewBox="0 0 200 180" aria-label="Ukens boss"></svg>
+    </div>
+    <div class="hp"><i id="bHp" style="width:100%"></i></div>
+    <div class="hpinfo"><span id="bHpTxt">150 av 150 HP igjen</span><span id="bTip">Hvert treningsminutt gir 1 i skade</span></div>
+  </div>
+  <div class="side">
+    <div class="hero">
+      <svg id="pSvg2" viewBox="0 0 120 160" aria-hidden="true"></svg>
+      <div><span style="opacity:.85" id="pTitle">Sofasliter</span><h3 id="pName">Spiller</h3><div style="opacity:.9;font-size:14px" id="pNext">Neste tittel på nivå 3</div></div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="bStart" style="background:#1b1712;color:#fff">Start økt<small>Intervalltimer med øvelser</small></button>
+      <button style="background:#fff;color:#1b1712" id="bLog">Logg trening<small>Løp, sykkel, styrke …</small></button>
+      <button class="gps" id="bTour">GPS-tur<small>Mål distansen mens du går, løper eller sykler</small></button>
+    </div>
+    <div class="wk" id="wk" aria-label="Minutter siste 7 dager"></div>
+  </div>
+</div></div>
+
+<div class="steps" id="skritt"><div class="wrap">
+  <div>
+    <div style="color:#d8cfc3">Skritt i dag</div>
+    <div class="big" id="stNow">0</div>
+    <div class="sbar"><i id="stBar"></i></div>
+    <div style="color:#d8cfc3;font-size:14px" id="stTxt">Mål: 8 000 skritt</div>
+    <form class="sform" id="fSteps">
+      <input id="stIn" type="text" inputmode="numeric" autocomplete="off" placeholder="Dagens skritt" aria-label="Antall skritt">
+      <input id="stDate" type="date" aria-label="Dato">
+      <button class="btn-red">Oppdater</button>
+    </form>
+    <button type="button" class="btn-ghost" id="stPaste" style="color:#fff;margin-top:8px;width:100%">Lim inn fra snarvei</button>
+    <div style="color:#b3a99d;font-size:13px;margin-top:8px">Skriv inn totalen fra Helse-appen eller klokka di. Nettleseren slipper ikke spillet til telefonens skritteller. 100 skritt gir 1 XP, og 500 skritt gir 1 mynt.</div>
+    <details class="sc">
+      <summary>Hent skritt automatisk med Snarveier</summary>
+      <ol>
+        <li>Åpne <b>Snarveier</b>, trykk <b>+</b> og gi snarveien navnet «Logg skritt».</li>
+        <li>Legg til <b>Finn helseprøver</b>. Velg type <b>Skritt</b>, trykk <b>Legg til filter</b> og sett <b>Startdato</b> til <b>er i dag</b>.</li>
+        <li>Legg til <b>Beregn statistikk</b> og velg <b>Sum</b>.</li>
+        <li>Legg til <b>Rund av tall</b> (til hele tall).</li>
+        <li>Legg til <b>Formater dato</b> med <b>Gjeldende dato</b>, format <b>Egendefinert</b>: <code>yyyyMMdd</code></li>
+        <li>Legg til <b>Tekst</b> og skriv: <code id="scUrl"></code> der du setter inn variabelen <b>Avrundet tall</b> etter «skritt» og <b>Formatert dato</b> etter «d».</li>
+        <li>Legg til <b>Kopier til utklippstavle</b>. Første gang spør iPhonen om lov til å lese Helse: svar ja.</li>
+        <li>Åpne Formkamp og trykk <b>Lim inn fra snarvei</b> her oppe.</li>
+      </ol>
+      <p>Legg snarveien på Hjem-skjermen eller si «Hei Siri, logg skritt». Formkamp lagrer tallet når det er høyere enn det som står for dagen. Snarveien sender ingenting ut av telefonen.</p>
+      
+    </details>
+  </div>
+  <div class="sweek" id="stWeek" aria-label="Skritt siste 7 dager"></div>
+</div></div>
+
+<section><div class="wrap">
+  <div class="head"><div><h2>Dagens utfordringer</h2><div class="muted" id="cSub">Nye hver dag. Klar alle tre for 30 bonusmynter.</div></div><div class="muted" id="cCount">0 av 3</div></div>
+  <div class="grid3" id="chal"></div>
+</div></section>
+
+<section class="band2"><div class="wrap two">
+  <div>
+    <h2>Belønningsbanken</h2>
+    <p class="muted" style="margin:6px 0 0">Bestem selv hva myntene er verdt. Legg inn noe du virkelig vil ha, og løs det inn når du har tjent det.</p>
+    <div class="rew" id="rew"></div>
+    <form class="addr" id="fRew">
+      <input id="rName" placeholder="F.eks. nye løpesko" maxlength="60" aria-label="Belønning">
+      <input id="rCost" type="number" min="10" step="10" placeholder="Pris" aria-label="Pris i mynter">
+      <button class="btn" style="background:#fff;color:#1b1712">Legg til</button>
+    </form>
+  </div>
+  <div>
+    <h2>Merker</h2>
+    <p class="muted" style="margin:6px 0 0" id="bdSub">0 av 0 låst opp</p>
+    <div class="badges" id="badges"></div>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <div class="head"><h2>Historikk</h2></div>
+  <div class="hist">
+    <ul class="log" id="log"></ul>
+    <div class="tot" id="tot"></div>
+  </div>
+</div></section>
+
+<footer><div class="wrap">Tips: snakk med lege før du starter hard trening hvis du har helseplager. Fremgangen lagres bare på denne telefonen. Ta sikkerhetskopi under Profil.</div></footer>
+
+<!-- Log dialog -->
+<dialog id="dLog"><form class="mod" id="fLog" method="dialog">
+  <h2>Logg trening</h2>
+  <label>Aktivitet<select id="lType"></select></label>
+  <div class="row">
+    <label>Minutter<input id="lMin" type="number" min="1" max="600" value="30"></label>
+    <label>Dato<input id="lDate" type="date"></label>
+  </div>
+  <label id="lKmBox">Distanse i km (valgfritt)<input id="lKm" type="text" inputmode="decimal" autocomplete="off" placeholder="F.eks. 5,2"></label>
+  <div><div style="font-size:14px;font-weight:600;margin-bottom:4px">Hvor hardt?</div>
+  <div class="seg" id="lInt"><button type="button" data-i="1">Rolig</button><button type="button" data-i="1.5" aria-pressed="true">Middels</button><button type="button" data-i="2">Knallhardt</button></div>
+  <div class="preview" id="lHint" style="margin-top:6px"></div></div>
+  <div class="preview" id="lPrev"></div>
+  <div class="row"><button type="button" class="btn-ghost" id="lCancel">Avbryt</button><button class="btn-red" id="lOk">Lagre</button></div>
+</form></dialog>
+
+<!-- Session setup -->
+<dialog id="dSes"><div class="mod">
+  <h2>Intervalløkt</h2>
+  <p class="muted" style="margin:0">40 sekunder jobb, 20 sekunder pause. Kroppsvekt, ingen utstyr.</p>
+  <div><div style="font-size:14px;font-weight:600;margin-bottom:4px">Lengde</div>
+  <div class="seg" id="sLen"><button data-m="5">5 min</button><button data-m="10" aria-pressed="true">10 min</button><button data-m="20">20 min</button></div></div>
+  <div><div style="font-size:14px;font-weight:600;margin-bottom:4px">Nivå</div>
+  <div class="seg" id="sLevel"><button data-l="0">Lett</button><button data-l="1" aria-pressed="true">Middels</button><button data-l="2">Tøff</button></div></div>
+  <div class="preview" id="sPrev"></div>
+  <div class="row"><button class="btn-ghost" id="sCancel">Avbryt</button><button class="btn-red" id="sGo">Kjør!</button></div>
+</div></dialog>
+
+<!-- Timer -->
+<dialog id="dTim"><div class="timer">
+  <div class="phase" id="tPhase">Gjør deg klar</div>
+  <svg class="ring" id="tRing" viewBox="0 0 200 200"><circle class="bgc" cx="100" cy="100" r="86"/><circle class="fg" id="tFg" cx="100" cy="100" r="86"/>
+  <text x="100" y="118" text-anchor="middle" font-family="Archivo Black" font-size="56" fill="currentColor" id="tNum">5</text></svg>
+  <div class="ex" id="tEx">Knebøy</div>
+  <div class="next" id="tNext"></div>
+  <div class="next" id="tRound" style="margin-top:4px"></div>
+  <div class="row" style="margin-top:18px"><button class="btn-ghost" id="tStop">Avslutt</button><button class="btn" id="tPause">Pause</button><button class="btn-ghost" id="tSkip">Hopp over</button></div>
+</div></dialog>
+
+<!-- GPS tour -->
+<dialog id="dTour"><div class="timer">
+  <div class="phase" id="gState">Klar for tur</div>
+  <div class="seg" id="gType" style="margin:12px 0"><button type="button" data-t="1" aria-pressed="true">Gåtur</button><button type="button" data-t="0">Løping</button><button type="button" data-t="2">Sykling</button><button type="button" data-t="7">Ski</button></div>
+  <div class="ex" style="font-size:clamp(48px,14vw,72px)" id="gKm">0,00 km</div>
+  <div class="row" style="justify-content:center;margin-top:6px"><div><b id="gTime" style="font-size:22px">0:00</b><div class="next">tid</div></div><div><b id="gPace" style="font-size:22px">–</b><div class="next">snittfart</div></div></div>
+  <div class="next" id="gAcc" style="margin-top:10px">Posisjonen brukes bare på denne telefonen og lagres aldri.</div>
+  <p class="preview" style="margin:10px 0 0">Ha appen åpen mens du er på tur. iPhonen stopper GPS-en når appen er i bakgrunnen eller skjermen er låst.</p>
+  <div class="row" style="margin-top:16px"><button class="btn-ghost" id="gCancel">Avbryt</button><button class="btn-red" id="gGo">Start</button></div>
+</div></dialog>
+
+<!-- Settings -->
+<dialog id="dSet"><form class="mod" id="fSet" method="dialog">
+  <h2>Profil</h2>
+  <label>Navn i spillet<input id="setName" maxlength="30"></label>
+  <label>Ukemål i minutter (bossens HP)<input id="setGoal" type="number" min="30" max="1500" step="10"></label>
+  <label>Daglig skrittmål<input id="setSteps" type="number" min="1000" max="50000" step="500"></label>
+  <p class="preview" style="margin:0">Helsemyndighetene anbefaler minst 150 minutter moderat aktivitet i uka.</p>
+  <div class="row"><button type="button" class="btn-ghost" id="setCancel">Avbryt</button><button class="btn-red">Lagre</button></div>
+  <details class="bak"><summary>Sikkerhetskopi og flytting</summary>
+    <p class="preview" style="margin:6px 0">Kopier fremgangen og lim den inn i en annen versjon av Formkamp, for eksempel nettappen.</p>
+    <div class="row"><button type="button" class="btn" id="bakCopy">Kopier fremgang</button><button type="button" class="btn-ghost" id="bakFile">Last ned fil</button></div>
+    <label style="margin-top:10px">Lim inn fremgang<textarea id="bakIn" rows="3" style="font:14px/1.4 monospace;width:100%;border:2px solid var(--line);border-radius:10px;padding:8px;background:var(--card);color:var(--ink)"></textarea></label>
+    <button type="button" class="btn-ghost" id="bakLoad" style="margin-top:8px">Hent inn</button>
+  </details>
+</form></dialog>
+
+<!-- Confirm -->
+<dialog id="dAsk"><div class="mod"><h2 id="aT"></h2><p id="aP" style="margin:0"></p>
+<div class="row"><button class="btn-ghost" id="aNo">Nei</button><button class="btn-red" id="aYes">Ja</button></div></div></dialog>
+
+<div class="toast" id="toast" role="status"></div>
+<div class="lvl" id="lvl"><div><div style="font-weight:800;font-size:20px">Nytt nivå</div><h2 id="lvlN">2</h2><p id="lvlT" style="font-size:20px"></p><button class="btn" style="background:#fff;color:#1b1712" id="lvlOk">Fortsett</button></div></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const dkey=(d=new Date())=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parseD=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+const addD=(k,n)=>{const d=parseD(k);d.setDate(d.getDate()+n);return dkey(d)};
+function isoWeek(k){const d=parseD(k);const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const day=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-day);const y=t.getUTCFullYear();const w=Math.ceil(((t-Date.UTC(y,0,1))/864e5+1)/7);return{y,w,key:y+'-W'+pad(w)}}
+const monday=k=>{const d=parseD(k);const day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);return dkey(d)};
+function hash(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
+
+/* [navn, faktor, XP per km] */
+const TYPES=[['Løping',1.5,20],['Gåtur',1,15],['Sykling',1.3,5],['Styrketrening',1.4],['Intervaller',2],['Svømming',1.5,60],['Yoga / uttøyning',1],['Ski',1.6,8],['Lagidrett',1.5],['Dans',1.3],['Klatring',1.5],['Annet',1.2]];
+const CHAL=[
+ ['squat','50 knebøy i løpet av dagen',60,15],['plank','Planke i 2 minutter totalt',50,12],['walk','Gå minst 30 minutter',80,20],
+ ['stairs','Ta trappene hele dagen, ingen heis',40,10],['push','30 armhevinger (på knærne er lov)',60,15],['stretch','10 minutter uttøyning',40,10],
+ ['water','Drikk 2 liter vann',30,8],['sugar','En dag uten godteri og brus',50,15],['steps','10 000 skritt',100,25],
+ ['sleep','I seng før klokka 23',40,10],['lunge','40 utfall',60,15],['mob','5 minutter mobilitet før frokost',30,8],
+ ['cardio','Løp, sykle eller svøm i 20 minutter',80,20],['wall','Veggsitt: 3 × 45 sekunder',50,12],['phone','Gå en tur uten mobil',50,12],
+ ['burpee','20 burpees',70,18],['dance','Dans til tre sanger',40,10],['bridge','3 × 15 seteløft',40,10]];
+const EX=[['Knebøy',0],['Jumping jacks',0],['Seteløft',0],['Høye kneløft',0],['Superman',0],['Armhevinger',1],['Utfall',1],['Planke',1],['Mountain climbers',1],['Sidelengs planke',1],['Burpees',2],['Hoppende knebøy',2],['Skøyteløperhopp',2],['Hoppende utfall',2]];
+const BOSSES=[['Sofamonsteret','#7a5cff'],['Snooze-dragen','#2bb3a3'],['Pizzatrollet','#f08a24'],['Skjermzombien','#5b8c3a'],['Unnskyldningsspøkelset','#9aa6b8'],['Brusbeistet','#c83a6b']];
+const TITLES=[[1,'Sofasliter','#8a8178'],[3,'Trappeløper','#2449ff'],[5,'Svettebanditt','#e8432b'],[8,'Jernvilje','#1b1712'],[12,'Formkonge','#c99a00'],[18,'Legende','#7a5cff']];
+const BADGES=[
+ ['first','Første økt','Logg din første trening',s=>s.log.length>=1],
+ ['ten','Vanedyr','10 økter logget',s=>s.log.length>=10],
+ ['fifty','Maskin','50 økter logget',s=>s.log.length>=50],
+ ['st3','Tre på rad','3 dager på rad',s=>s.best>=3],
+ ['st7','Ukeskriger','7 dager på rad',s=>s.best>=7],
+ ['st30','Ustoppelig','30 dager på rad',s=>s.best>=30],
+ ['l5','Nivå 5','Nå nivå 5',s=>level(s.xp).l>=5],
+ ['l10','Nivå 10','Nå nivå 10',s=>level(s.xp).l>=10],
+ ['boss','Bossdreper','Slå en ukesboss',s=>Object.keys(s.bosses).length>=1],
+ ['boss4','Seriemorder','Slå fire bosser',s=>Object.keys(s.bosses).length>=4],
+ ['all3','Perfekt dag','Klar alle dagens utfordringer',s=>Object.values(s.done).some(a=>a.length>=3)],
+ ['h10','Ti timer','600 minutter totalt',s=>s.log.reduce((a,e)=>a+e.min,0)>=600],
+ ['hard','Knallhard','En knallhard økt på 45+ minutter',s=>s.log.some(e=>e.int>=2&&e.min>=45)],
+ ['km50','Langtur','50 km totalt',s=>s.log.reduce((a,e)=>a+(e.km||0),0)>=50],
+ ['km250','Veifarer','250 km totalt',s=>s.log.reduce((a,e)=>a+(e.km||0),0)>=250],
+ ['stp10k','Ti tusen','10 000 skritt på én dag',s=>Object.values(s.steps).some(n=>n>=10000)],
+ ['stp20k','Fotsoldat','20 000 skritt på én dag',s=>Object.values(s.steps).some(n=>n>=20000)],
+ ['stp1m','Millionær','1 million skritt totalt',s=>Object.values(s.steps).reduce((a,n)=>a+n,0)>=1e6],
+ ['treat','Belønnet','Løs inn en belønning',s=>s.redeemed>=1]];
+
+const fresh=()=>({v:1,name:'',goal:150,stepGoal:8000,steps:{},xp:0,coins:0,best:0,log:[],done:{},rewards:[{id:'r1',name:'Kaffe og bolle på kafé',cost:80,n:0},{id:'r2',name:'Ny treningstopp',cost:400,n:0},{id:'r3',name:'Massasje',cost:900,n:0}],badges:{},bosses:{},redeemed:0,bonus:{}});
+let S=fresh(),ready=false,mode='lokal',docRef=null;
+const LS='formkamp-v1';
+
+function level(xp){let l=1,need=100,rest=xp;while(rest>=need){rest-=need;l++;need=100+(l-1)*60}return{l,rest,need}}
+function title(l){let t=TITLES[0];for(const x of TITLES)if(l>=x[0])t=x;return t}
+function nextTitle(l){return TITLES.find(x=>x[0]>l)}
+function minsOn(k){return S.log.filter(e=>e.d===k).reduce((a,e)=>a+e.min,0)}
+function activeDays(){const set=new Set(S.log.map(e=>e.d));for(const[k,a]of Object.entries(S.done))if(a.length)set.add(k);for(const[k,n]of Object.entries(S.steps))if(n>=S.stepGoal)set.add(k);return set}
+function streak(){const set=activeDays();let k=dkey();if(!set.has(k))k=addD(k,-1);let n=0;while(set.has(k)){n++;k=addD(k,-1)}return n}
+function todayChal(){const k=dkey();const h=hash(k);const pool=CHAL.slice();const out=[];let x=h;while(out.length<3){x=(Math.imul(x,1103515245)+12345)>>>0;out.push(pool.splice(x%pool.length,1)[0])}return out}
+function bossOf(k){const w=isoWeek(k);return{...w,b:BOSSES[(w.w+w.y)%BOSSES.length]}}
+function weekMins(k){const m=monday(k);let t=0;for(let i=0;i<7;i++)t+=minsOn(addD(m,i));return t}
+
+/* ---------- sprites ---------- */
+function hero(l){
+  const t=title(l),c=t[2];
+  const fit=Math.min(1,(l-1)/15);const belly=14-fit*8;const arm=4+fit*3;
+  let extra='';
+  if(l>=8)extra+=`<path d="M44 52 L20 120 L44 108 Z" fill="#e8432b" opacity=".9"/><path d="M76 52 L100 120 L76 108 Z" fill="#e8432b" opacity=".9"/>`;
+  if(l>=12)extra+=`<path d="M46 18 l4-12 6 8 4-10 4 10 6-8 4 12z" fill="#ffc83d"/>`;
+  return `${extra}<circle cx="60" cy="32" r="16" fill="#f2c9a0"/><circle cx="54" cy="31" r="2" fill="#1b1712"/><circle cx="66" cy="31" r="2" fill="#1b1712"/><path d="M54 39 q6 5 12 0" stroke="#1b1712" stroke-width="2" fill="none" stroke-linecap="round"/>
+  ${l>=3?`<rect x="44" y="22" width="32" height="6" rx="3" fill="${c==='#1b1712'?'#e8432b':c}"/>`:''}
+  <path d="M60 50 C${60-belly-12} 60 ${60-belly-12} 100 60 104 C${60+belly+12} 100 ${60+belly+12} 60 60 50Z" fill="${c}"/>
+  <path d="M42 60 L24 ${l>=5?40:84}" stroke="#f2c9a0" stroke-width="${arm*2}" stroke-linecap="round"/><path d="M78 60 L96 ${l>=5?40:84}" stroke="#f2c9a0" stroke-width="${arm*2}" stroke-linecap="round"/>
+  ${l>=5?`<circle cx="24" cy="40" r="${arm+2}" fill="#f2c9a0"/><circle cx="96" cy="40" r="${arm+2}" fill="#f2c9a0"/>`:''}
+  <path d="M52 102 L46 148" stroke="#5b4f45" stroke-width="10" stroke-linecap="round"/><path d="M68 102 L74 148" stroke="#5b4f45" stroke-width="10" stroke-linecap="round"/>
+  <rect x="36" y="144" width="18" height="8" rx="4" fill="#fff"/><rect x="66" y="144" width="18" height="8" rx="4" fill="#fff"/>`;
+}
+function boss(col,frac,dead){
+  const s=0.6+0.4*frac;const eye=dead?'<path d="M70 70 l14 14 M84 70 l-14 14 M116 70 l14 14 M130 70 l-14 14" stroke="#1b1712" stroke-width="5" stroke-linecap="round"/>':'<circle cx="78" cy="76" r="11" fill="#fff"/><circle cx="122" cy="76" r="11" fill="#fff"/><circle cx="80" cy="79" r="5" fill="#1b1712"/><circle cx="120" cy="79" r="5" fill="#1b1712"/><path d="M64 60 l24 8 M136 60 l-24 8" stroke="#1b1712" stroke-width="5" stroke-linecap="round"/>';
+  return `<g transform="translate(100 178) scale(${s}) translate(-100 -178)" opacity="${dead?.55:1}">
+  <rect x="18" y="120" width="164" height="50" rx="14" fill="#5a3b2a"/><rect x="10" y="104" width="30" height="66" rx="12" fill="#6e4733"/><rect x="160" y="104" width="30" height="66" rx="12" fill="#6e4733"/>
+  <path d="M40 130 C30 60 60 22 100 22 C140 22 170 60 160 130 Z" fill="${col}"/>
+  <path d="M60 34 l-8 -22 18 14 M140 34 l8 -22 -18 14" fill="${col}"/>
+  ${eye}<path d="M78 108 q22 ${dead?-10:14} 44 0" stroke="#1b1712" stroke-width="5" fill="${dead?'none':'#1b1712'}" stroke-linecap="round"/>
+  ${dead?'':'<path d="M86 110 l4 8 4-8 M106 110 l4 8 4-8" fill="#fff"/>'}
+  <rect x="140" y="112" width="34" height="22" rx="4" fill="#1b1712" transform="rotate(-12 157 123)"/><circle cx="148" cy="122" r="2" fill="#e8432b"/></g>`;
+}
+function badgeSvg(i,on){const c=on?['#ffc83d','#e8432b','#fff'][i%3]:'#ffffff';return `<svg viewBox="0 0 52 52"><path d="M26 3 l6 8 10-2 1 10 8 6-6 8 2 10-10 1-6 8-8-6-8 6-6-8-10-1 2-10-6-8 8-6 1-10 10 2z" fill="${c}"/><circle cx="26" cy="26" r="11" fill="${on?'#1b1712':'rgba(0,0,0,.25)'}"/><text x="26" y="31" font-size="13" text-anchor="middle" fill="${on?c:'#fff'}" font-family="Archivo Black">${i+1}</text></svg>`}
+
+/* ---------- render ---------- */
+function render(){
+  const lv=level(S.xp),t=title(lv.l),nt=nextTitle(lv.l),k=dkey();
+  $('sLvl').textContent=lv.l;$('sXp').style.width=(lv.rest/lv.need*100)+'%';$('sXpTxt').textContent=lv.rest+' / '+lv.need+' XP';
+  $('sCoins').textContent=S.coins;$('sStreak').textContent=streak();
+  $('pName').textContent=S.name||'Spiller';$('pTitle').textContent=t[1]+' · nivå '+lv.l;
+  $('pNext').textContent=nt?'Neste tittel: '+nt[1]+' på nivå '+nt[0]:'Du har den høyeste tittelen';
+  $('pSvg').innerHTML=hero(lv.l);$('pSvg2').innerHTML=hero(lv.l);
+  const B=bossOf(k),wm=weekMins(k),hp=Math.max(0,S.goal-wm),dead=hp===0;
+  $('bWeek').textContent='Ukens boss · uke '+B.w;$('bName').textContent=dead?B.b[0]+' er slått!':B.b[0];
+  $('bSvg').innerHTML=boss(B.b[1],hp/S.goal,dead);
+  $('bHp').style.width=(hp/S.goal*100)+'%';
+  $('bHpTxt').textContent=dead?'Beseiret med '+wm+' minutter':hp+' av '+S.goal+' HP igjen';
+  $('bTip').textContent=dead?'+100 mynter og 200 XP er dine':'Hvert treningsminutt gir 1 i skade';
+  // week bars
+  const days=[];for(let i=6;i>=0;i--)days.push(addD(k,-i));const mx=Math.max(30,...days.map(minsOn));
+  $('wk').innerHTML=days.map(d=>{const m=minsOn(d);return `<div class="${d===k?'today':''}" title="${m} min"><span>${m||''}</span><i style="height:${m/mx*60}%"></i><span>${['sø','ma','ti','on','to','fr','lø'][parseD(d).getDay()]}</span></div>`}).join('');
+  // steps
+  const nf=n=>n.toLocaleString('nb-NO');const sn=S.steps[k]||0;
+  $('stNow').textContent=nf(sn);$('stBar').style.width=Math.min(100,sn/S.stepGoal*100)+'%';
+  $('stTxt').textContent=sn>=S.stepGoal?`Dagsmålet på ${nf(S.stepGoal)} er nådd!`:`${nf(S.stepGoal-sn)} igjen til målet på ${nf(S.stepGoal)}`;
+  if(!$('stDate').value)$('stDate').value=k;$('stDate').max=k;
+  const smx=Math.max(S.stepGoal,...days.map(d=>S.steps[d]||0));
+  $('stWeek').innerHTML=days.map(d=>{const n=S.steps[d]||0;return `<div class="${d===k?'today':''}"><span>${n?(n/1000).toFixed(1).replace('.',',')+'k':''}</span><i class="${n>=S.stepGoal?'ok':''}" style="height:${n/smx*75}%"></i><span>${['sø','ma','ti','on','to','fr','lø'][parseD(d).getDay()]}</span></div>`}).join('');
+  // challenges
+  const ch=todayChal(),dn=S.done[k]||[];
+  $('cCount').textContent=dn.length+' av 3 klart';
+  $('chal').innerHTML=ch.map(c=>{const ok=dn.includes(c[0]);return `<div class="chal${ok?' done':''}"><h3>${c[1]}</h3><div class="rw"><span>+${c[2]} XP</span><span>+${c[3]} mynter</span></div><button data-c="${c[0]}" class="${ok?'':'btn'}" ${ok?'aria-pressed="true"':''}>${ok?'Klart! Angre':'Fullført'}</button></div>`}).join('');
+  // rewards
+  $('rew').innerHTML=S.rewards.length?S.rewards.map(r=>`<div class="rrow"><div class="n">${esc(r.name)}<small>${r.cost} mynter${r.n?' · løst inn '+r.n+' gang'+(r.n>1?'er':''):''}</small></div><button data-r="${esc(r.id)}" ${S.coins<r.cost?'disabled':''}>${S.coins<r.cost?'Mangler '+(r.cost-S.coins):'Løs inn'}</button><button class="x" data-rx="${esc(r.id)}" aria-label="Fjern ${esc(r.name)}">×</button></div>`).join(''):'<p class="muted">Ingen belønninger ennå. Legg til noe du har lyst på.</p>';
+  // badges
+  const got=BADGES.filter(b=>S.badges[b[0]]).length;$('bdSub').textContent=got+' av '+BADGES.length+' låst opp';
+  $('badges').innerHTML=BADGES.map((b,i)=>{const on=!!S.badges[b[0]];return `<div class="badge${on?'':' off'}">${badgeSvg(i,on)}<b>${b[1]}</b>${b[2]}</div>`}).join('');
+  // log
+  const recent=S.log.slice().sort((a,b)=>b.d.localeCompare(a.d)||b.t-a.t).slice(0,12);
+  $('log').innerHTML=recent.length?recent.map(e=>`<li><div class="what">${esc(e.type)}<small>${parseD(e.d).toLocaleDateString('nb-NO',{weekday:'short',day:'numeric',month:'short'})} · ${e.min} min${e.km?' · '+fkm(e.km)+' km':''} · ${(e.lv||e.int)>=2?'knallhardt':(e.lv||e.int)>=1.5?'middels':'rolig'}</small></div><span>+${e.xp} XP</span><button class="btn-ghost" data-del="${e.t}" aria-label="Slett">Slett</button></li>`).join(''):'<li class="muted">Ingen økter ennå. Start en økt eller logg noe du har gjort.</li>';
+  const tm=S.log.reduce((a,e)=>a+e.min,0),tk=Math.round(S.log.reduce((a,e)=>a+(e.km||0),0)*10)/10;
+  $('tot').innerHTML=`<div><b>${Math.floor(tm/60)} t ${tm%60} m</b>trent totalt</div><div><b>${S.log.length}</b>økter</div><div><b>${fkm(tk)} km</b>tilbakelagt</div><div><b>${S.best}</b>lengste rekke (dager)</div><div><b>${Object.keys(S.bosses).length}</b>bosser slått</div>`;
+  $('sync').textContent='Lagret på denne telefonen';
+  for(const id of['bStart','bLog'])$(id).disabled=!ready;
+}
+
+/* ---------- game logic ---------- */
+function gain(xp,coins,msg){
+  const before=level(S.xp).l;S.xp+=xp;S.coins+=coins;
+  after(msg+` · +${xp} XP, +${coins} mynter`,before);
+}
+function after(msg,before){
+  S.best=Math.max(S.best,streak());
+  // streak bonuses
+  const st=streak();for(const n of[3,7,14,30])if(st>=n&&!S.bonus['s'+n+'-'+dkey()]&&st===n){S.bonus['s'+n+'-'+dkey()]=1;S.coins+=n*5;msg+=` · ${n} dager på rad: +${n*5} mynter`}
+  // boss
+  const B=bossOf(dkey());if(weekMins(dkey())>=S.goal&&!S.bosses[B.key]){S.bosses[B.key]=Date.now();S.xp+=200;S.coins+=100;msg=B.b[0]+' er slått! +200 XP, +100 mynter';$('stage').classList.add('hit')}
+  else if(msg.includes('min'))$('bSvg').classList.add('hit');
+  setTimeout(()=>{$('bSvg').classList.remove('hit');$('stage').classList.remove('hit')},600);
+  // badges
+  const nb=[];for(const b of BADGES)if(!S.badges[b[0]]&&b[3](S)){S.badges[b[0]]=Date.now();nb.push(b[1])}
+  if(nb.length)msg+=' · Nytt merke: '+nb.join(', ');
+  save();render();toast(msg);
+  const L=level(S.xp).l;if(L>before)levelUp(L);
+}
+function calc(min,int,km,kx){const xp=Math.round(min*3*int+km*(kx||0));const c=Math.max(1,Math.round(min*int/2+km*(kx||0)/10));return{xp,c}}
+function addLog(type,min,int,d,km=0,kx=0,lv=null){
+  min=Math.round(min);km=Math.round(km*10)/10;const{xp,c}=calc(min,int,km,kx);
+  const ent={t:Date.now(),d,type,min,int,xp,c};if(km>0)ent.km=km;if(lv)ent.lv=lv;S.log.push(ent);if(S.log.length>800)S.log.splice(0,S.log.length-800);
+  gain(xp,c,`${type} ${min} min`+(km>0?` · ${fkm(km)} km`:''));
+}
+let tt;function toast(m){const e=$('toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),3800)}
+function levelUp(L){const t=title(L);$('lvlN').textContent='Nivå '+L;$('lvlT').textContent=t[0]===L?'Ny tittel: '+t[1]:'Fortsett sånn!';$('lvl').classList.add('on');
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)for(let i=0;i<60;i++){const c=document.createElement('i');c.className='conf';c.style.left=Math.random()*100+'vw';c.style.background=['#ffc83d','#fff','#2449ff','#1b1712'][i%4];c.style.animationDelay=Math.random()*.8+'s';document.body.appendChild(c);setTimeout(()=>c.remove(),3500)}}
+$('lvlOk').onclick=()=>$('lvl').classList.remove('on');
+
+function ask(t,p){return new Promise(r=>{$('aT').textContent=t;$('aP').textContent=p;const d=$('dAsk');d.showModal();$('aYes').onclick=()=>{d.close();r(true)};$('aNo').onclick=()=>{d.close();r(false)}})}
+
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b||!ready)return;
+  if(b.dataset.c){const k=dkey();const c=CHAL.find(x=>x[0]===b.dataset.c);const a=S.done[k]||(S.done[k]=[]);const before=level(S.xp).l;
+    if(a.includes(c[0])){a.splice(a.indexOf(c[0]),1);S.xp=Math.max(0,S.xp-c[2]);S.coins=Math.max(0,S.coins-c[3]);if(S.bonus['all-'+k]){delete S.bonus['all-'+k];S.coins=Math.max(0,S.coins-30)}save();render();toast('Utfordring angret')}
+    else{a.push(c[0]);S.xp+=c[2];S.coins+=c[3];let m=`Utfordring klart · +${c[2]} XP, +${c[3]} mynter`;if(a.length===3&&!S.bonus['all-'+k]){S.bonus['all-'+k]=1;S.coins+=30;m+=' · Alle tre: +30 bonus'}after(m,before)}}
+  if(b.dataset.r){const r=S.rewards.find(x=>x.id===b.dataset.r);if(!r||S.coins<r.cost)return;
+    if(await ask('Løse inn?',`${r.name} for ${r.cost} mynter. Du har fortjent det.`)){S.coins-=r.cost;r.n++;S.redeemed++;after('Kos deg med '+r.name+'!',level(S.xp).l)}}
+  if(b.dataset.rx){const r=S.rewards.find(x=>x.id===b.dataset.rx);if(r&&await ask('Fjerne belønning?',r.name)){S.rewards=S.rewards.filter(x=>x!==r);save();render()}}
+  if(b.dataset.del){const ent=S.log.find(x=>String(x.t)===b.dataset.del);if(ent&&await ask('Slette økta?',`${ent.type}, ${ent.min} min. XP og mynter trekkes fra.`)){S.log=S.log.filter(x=>x!==ent);S.xp=Math.max(0,S.xp-ent.xp);S.coins=Math.max(0,S.coins-ent.c);save();render()}}
+});
+$('fRew').addEventListener('submit',e=>{e.preventDefault();const n=$('rName').value.trim(),c=Math.round(+$('rCost').value);if(!n||!(c>0)){toast('Skriv navn og pris');return}
+  S.rewards.push({id:'r'+Date.now(),name:n,cost:c,n:0});$('rName').value='';$('rCost').value='';save();render()});
+
+/* steps */
+function setSteps(d,n){
+  const before=level(S.xp).l,old=S.steps[d]||0;
+  const dx=Math.floor(n/100)-Math.floor(old/100),dc=Math.floor(n/500)-Math.floor(old/500);
+  if(n>0)S.steps[d]=n;else delete S.steps[d];
+  S.xp=Math.max(0,S.xp+dx);S.coins=Math.max(0,S.coins+dc);
+  let msg=`${n.toLocaleString('nb-NO')} skritt lagret`+(dx||dc?` · ${dx>=0?'+':''}${dx} XP, ${dc>=0?'+':''}${dc} mynter`:'');
+  const g='sg-'+d;
+  if(n>=S.stepGoal&&!S.bonus[g]){S.bonus[g]=1;S.coins+=15;msg+=' · Dagsmål nådd: +15 mynter'}
+  else if(n<S.stepGoal&&S.bonus[g]){delete S.bonus[g];S.coins=Math.max(0,S.coins-15)}
+  if(d===dkey()&&n>=10000&&todayChal().some(c=>c[0]==='steps')){const a=S.done[d]||(S.done[d]=[]);if(!a.includes('steps')){const c=CHAL.find(x=>x[0]==='steps');a.push('steps');S.xp+=c[2];S.coins+=c[3];msg+=' · Utfordringen «10 000 skritt» er klar';if(a.length===3&&!S.bonus['all-'+d]){S.bonus['all-'+d]=1;S.coins+=30}}}
+  after(msg,before)}
+$('stDate').addEventListener('input',()=>{const n=S.steps[$('stDate').value];$('stIn').value=n?String(n):''});
+$('fSteps').addEventListener('submit',e=>{e.preventDefault();if(!ready)return;const raw=$('stIn').value.replace(/\D/g,'');const n=Math.min(150000,+raw||0);
+  if(!raw){toast('Skriv inn antall skritt');return}const d=$('stDate').value||dkey();if(d>dkey()){toast('Kan ikke logge skritt fram i tid');return}
+  setSteps(d,n);$('stIn').value=''});
+
+/* log dialog */
+$('lType').innerHTML=TYPES.map((t,i)=>`<option value="${i}">${t[0]}</option>`).join('');
+let lInt=1.5;
+function segPick(box,btn){for(const x of box.querySelectorAll('button'))x.setAttribute('aria-pressed',x===btn)}
+$('lInt').onclick=e=>{const b=e.target.closest('button');if(!b)return;lInt=+b.dataset.i;segPick($('lInt'),b);lPrev()};
+const HINT={1:'Rolig: du kan prate i hele setninger (ca. 50–60 % av makspuls).',1.5:'Middels: andpusten, men klarer korte setninger (ca. 60–80 %).',2:'Knallhardt: du klarer bare noen få ord (over 80 %).'};
+const fkm=k=>String(k).replace('.',',');
+function lKm(){return Math.min(500,Math.max(0,+String($('lKm').value).replace(',','.')||0))}
+function lPrev(){const m=Math.max(0,Math.round(+$('lMin').value||0));const ty=TYPES[$('lType').value];const i=lInt*ty[1]/1.2;
+  $('lKmBox').hidden=!ty[2];const km=ty[2]?lKm():0;const r=calc(m,i,km,ty[2]);
+  $('lHint').textContent=HINT[lInt];
+  let t=`Gir ca. ${r.xp} XP, ${r.c} mynter og ${m} skade på bossen`;if(km>0)t+=` (${Math.round(km*ty[2])} XP er fra distansen)`;
+  if(km>0&&m>0&&ty[2]){const sp=km/(m/60);t+=` · snittfart ${fkm(sp.toFixed(1))} km/t`}
+  $('lPrev').textContent=t}
+for(const id of['lMin','lType','lKm'])$(id).addEventListener('input',lPrev);
+$('bLog').onclick=()=>{$('lKm').value='';$('lDate').value=dkey();$('lDate').max=dkey();lPrev();$('dLog').showModal()};
+function openLog(type,min,km){$('lType').value=String(type);$('lMin').value=min;$('lKm').value=km>0?String(km).replace('.',','):'';$('lDate').value=dkey();$('lDate').max=dkey();lPrev();$('dLog').showModal();toast('Velg hvor hardt det var, og trykk Lagre')}
+$('lCancel').onclick=()=>$('dLog').close();
+$('fLog').addEventListener('submit',e=>{e.preventDefault();const m=+$('lMin').value;if(!(m>0)){toast('Skriv inn minutter');return}const ty=TYPES[$('lType').value];
+  addLog(ty[0],Math.min(600,m),+(lInt*ty[1]/1.2).toFixed(2),$('lDate').value||dkey(),ty[2]?lKm():0,ty[2]||0,lInt);$('dLog').close()});
+
+/* settings */
+$('bSet').onclick=()=>{$('setName').value=S.name;$('setGoal').value=S.goal;$('setSteps').value=S.stepGoal;$('dSet').showModal()};
+$('setCancel').onclick=()=>$('dSet').close();
+$('fSet').addEventListener('submit',e=>{e.preventDefault();S.name=$('setName').value.trim().slice(0,30);S.goal=Math.min(1500,Math.max(30,Math.round(+$('setGoal').value||150)));S.stepGoal=Math.min(50000,Math.max(1000,Math.round(+$('setSteps').value||8000)));save();render();$('dSet').close()});
+
+/* interval session */
+let sLen=10,sLvl=1;
+function sPrev(){$('sPrev').textContent=`${sLen} runder · gir ca. ${Math.round(sLen*3*(1.4+sLvl*.3))} XP`}
+$('sLen').onclick=e=>{const b=e.target.closest('button');if(!b)return;sLen=+b.dataset.m;segPick($('sLen'),b);sPrev()};
+$('sLevel').onclick=e=>{const b=e.target.closest('button');if(!b)return;sLvl=+b.dataset.l;segPick($('sLevel'),b);sPrev()};
+$('bStart').onclick=()=>{sPrev();$('dSes').showModal()};
+$('sCancel').onclick=()=>$('dSes').close();
+let T=null,ac=null;
+function beep(f=880,d=.12){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.15,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+const C=2*Math.PI*86;$('tFg').style.strokeDasharray=C;
+$('sGo').onclick=()=>{
+  try{ac=ac||new AudioContext();ac.resume()}catch(e){}
+  const pool=EX.filter(x=>x[1]<=sLvl);const seed=Date.now();const list=[];for(let i=0;i<sLen;i++)list.push(pool[(seed+i*7)%pool.length][0]);
+  const steps=[{p:'Gjør deg klar',ex:list[0],s:5,rest:1}];list.forEach((x,i)=>{steps.push({p:'Jobb!',ex:x,s:40,i});if(i<list.length-1)steps.push({p:'Pust ut',ex:'Neste: '+list[i+1],s:20,rest:1})});
+  T={steps,idx:0,left:5,paused:false,list,worked:0};$('dSes').close();$('dTim').showModal();tick(true);
+  T.iv=setInterval(()=>tick(false),1000)};
+function tick(first){
+  if(!T)return;if(!first&&!T.paused){T.left--;if(T.steps[T.idx].p==='Jobb!')T.worked++;if(T.left<=3&&T.left>0)beep(660)}
+  if(T.left<=0){T.idx++;if(T.idx>=T.steps.length){finish(true);return}T.left=T.steps[T.idx].s;beep(T.steps[T.idx].rest?520:990,.3)}
+  const st=T.steps[T.idx];$('tPhase').textContent=st.p;$('tEx').textContent=st.ex;$('tNum').textContent=T.left;
+  $('tRing').classList.toggle('rest',!!st.rest);$('tFg').style.strokeDashoffset=C*(1-T.left/st.s);
+  const nx=T.steps.slice(T.idx+1).find(x=>x.p==='Jobb!');$('tNext').textContent=st.rest||!nx?'':'Neste: '+nx.ex;
+  $('tRound').textContent=st.i!=null?`Runde ${st.i+1} av ${T.list.length}`:'';
+  $('tPause').textContent=T.paused?'Fortsett':'Pause'}
+function finish(done){clearInterval(T.iv);const w=T.worked;T=null;$('dTim').close();
+  const min=Math.round(w/60*1.5);if(min>=1)addLog('Intervalløkt i Formkamp',min,1.4+sLvl*.3,dkey());else toast('Økta ble for kort til å telle')}
+$('tPause').onclick=()=>{if(T){T.paused=!T.paused;tick(true)}};
+$('tSkip').onclick=()=>{if(T){T.left=0;tick(true)}};
+$('tStop').onclick=()=>{if(T)finish(false)};
+$('dTim').addEventListener('cancel',e=>{e.preventDefault();if(T)finish(false)});
+
+/* ---------- backup ---------- */
+$('bakCopy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S));toast('Fremgangen er kopiert. Lim den inn i den andre versjonen.')}catch(e){$('bakIn').value=JSON.stringify(S);$('bakIn').select();toast('Kunne ikke kopiere. Teksten står i feltet, kopier den selv.')}};
+$('bakLoad').onclick=async()=>{let o;try{o=JSON.parse($('bakIn').value.trim())}catch(e){toast('Teksten er ikke en gyldig sikkerhetskopi');return}
+  if(!o||typeof o!=='object'||typeof o.xp!=='number'||!Array.isArray(o.log)){toast('Teksten er ikke en gyldig sikkerhetskopi');return}
+  $('dSet').close();
+  if(await ask('Erstatte fremgangen?',`Nivå ${level(o.xp).l}, ${o.coins||0} mynter og ${o.log.length} økter erstatter det som er lagret her nå.`)){S=norm(o);save();render();$('bakIn').value='';toast('Fremgangen er hentet inn')}};
+$('bakFile').onclick=()=>{const b=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='formkamp-'+dkey()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+
+/* ---------- GPS tour: positions stay in memory only, never stored or sent ---------- */
+const TK='formkamp-tour';const MAXV={1:12,0:25,2:70,7:45};
+let G=null,gWatch=null,gTick=null,gLast=null,gLock=null,gType=1;
+function hav(a,b){const R=6371,r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dn=r(b.lon-a.lon);const h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+const fmt2=x=>x.toFixed(2).replace('.',',');
+function gStore(){try{G?localStorage.setItem(TK,JSON.stringify({start:G.start,km:G.km,type:G.type})):localStorage.removeItem(TK)}catch(e){}}
+function gDraw(){const run=!!G;$('gGo').textContent=run?'Stopp og logg':'Start';$('gGo').className=run?'btn':'btn-red';
+  for(const b of $('gType').querySelectorAll('button')){b.setAttribute('aria-pressed',+b.dataset.t===(G?G.type:gType));b.disabled=run}
+  const km=G?G.km:0,sec=G?Math.max(0,Math.round((Date.now()-G.start)/1000)):0;
+  $('gKm').textContent=fmt2(km)+' km';$('gTime').textContent=Math.floor(sec/3600)?Math.floor(sec/3600)+':'+pad(Math.floor(sec%3600/60))+':'+pad(sec%60):Math.floor(sec/60)+':'+pad(sec%60);
+  $('gPace').textContent=km>0.05&&sec>30?(km/(sec/3600)).toFixed(1).replace('.',',')+' km/t':'–';
+  $('gState').textContent=run?'Tur pågår':'Klar for tur'}
+function gWake(){try{navigator.wakeLock?.request('screen').then(l=>gLock=l).catch(()=>{})}catch(e){}}
+function gWatchStart(){if(!navigator.geolocation){$('gAcc').textContent='Denne enheten har ikke GPS i nettleseren.';return}
+  gLast=null;
+  gWatch=navigator.geolocation.watchPosition(p=>{if(!G)return;const c=p.coords,acc=c.accuracy;
+    $('gAcc').textContent='GPS-nøyaktighet: ±'+Math.round(acc)+' m. Posisjonen lagres aldri.';
+    if(acc>35)return;const pt={lat:c.latitude,lon:c.longitude,t:p.timestamp};
+    if(!gLast){gLast=pt;return}
+    const d=hav(gLast,pt),h=(pt.t-gLast.t)/3600000;
+    if(d<Math.max(0.005,acc/1000*0.5))return;
+    if(h>0&&d/h>MAXV[G.type]){gLast=pt;return}
+    G.km+=d;gLast=pt;gStore();gDraw()},
+  e=>{$('gAcc').textContent=e.code===1?'Du må gi Formkamp lov til å bruke posisjonen (Innstillinger → Personvern → Stedstjenester).':'Fant ikke GPS-signal ennå …'},
+  {enableHighAccuracy:true,maximumAge:0,timeout:20000});
+  clearInterval(gTick);gTick=setInterval(gDraw,1000);gWake()}
+function gStop(){if(gWatch!=null)navigator.geolocation.clearWatch(gWatch);gWatch=null;gLast=null;clearInterval(gTick);try{gLock?.release()}catch(e){}gLock=null}
+$('bTour').onclick=()=>{gDraw();$('dTour').showModal()};
+$('gType').onclick=e=>{const b=e.target.closest('button');if(!b||G)return;gType=+b.dataset.t;gDraw()};
+$('gGo').onclick=()=>{
+  if(!G){G={start:Date.now(),km:0,type:gType};gStore();gWatchStart();gDraw();return}
+  const min=Math.round((Date.now()-G.start)/60000),km=Math.round(G.km*100)/100,type=G.type;
+  gStop();G=null;gStore();$('dTour').close();
+  if(min<1&&km<0.05){toast('Turen var for kort til å logges');return}
+  openLog(type,Math.max(1,min),km)};
+$('gCancel').onclick=async()=>{if(G){$('dTour').close();if(!(await ask('Avbryte turen?','Turen blir ikke logget.'))){$('dTour').showModal();return}gStop();G=null;gStore()}else $('dTour').close()};
+$('dTour').addEventListener('cancel',e=>{e.preventDefault()});
+document.addEventListener('visibilitychange',()=>{if(G&&document.visibilityState==='visible'){gLast=null;gWake()}});
+function resumeTour(){let t=null;try{t=JSON.parse(localStorage.getItem(TK))}catch(e){}
+  if(t&&t.start&&Date.now()-t.start<12*3600000){G={start:t.start,km:+t.km||0,type:+t.type||1};gWatchStart();gDraw();$('dTour').showModal();toast('Turen fortsetter')}else if(t){G=null;gStore()}}
+
+/* ---------- storage ---------- */
+function norm(o){const f=fresh();const s=Object.assign(f,o||{});for(const k of['log','rewards'])if(!Array.isArray(s[k]))s[k]=f[k];for(const k of['done','badges','bosses','bonus','steps'])if(typeof s[k]!=='object'||!s[k])s[k]={};return s}
+function readLocal(){try{const r=localStorage.getItem(LS);return r?JSON.parse(r):null}catch(e){return null}}
+function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){toast('Kunne ikke lagre. Er lagringen full?')}}
+function boot(){S=norm(readLocal());mode='lokal';ready=true;render();
+  try{navigator.storage?.persist?.()}catch(e){}
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+  resumeTour()}
+boot();
+$('scUrl').textContent='skritt[Avrundet tall]d[Formatert dato]';
+function parseSteps(h){
+  h=String(h||'').trim();const i=h.indexOf('skritt');if(i<0)return null;h=h.slice(i+6);
+  const m=/^(.+?)(?:d(\d{8}))?$/.exec(h);if(!m)return null;
+  const n=Math.round(+m[1].replace(/[.,]0+$/,'').replace(/\D/g,''));if(!(n>0)||n>150000)return null;
+  let d=dkey();if(m[2]){const k=m[2].slice(0,4)+'-'+m[2].slice(4,6)+'-'+m[2].slice(6);if(!isNaN(parseD(k))&&k<=dkey())d=k}
+  return{n,d}}
+function applySteps(r){const go=()=>{if(!ready){setTimeout(go,400);return}
+    $('skritt').scrollIntoView({block:'start'});$('stDate').value=r.d;
+    const cur=S.steps[r.d]||0;
+    if(r.n>cur)setSteps(r.d,r.n);else toast(r.n===cur?'Skrittene er allerede oppdatert':'Du har allerede '+cur.toLocaleString('nb-NO')+' skritt denne dagen')};go()}
+function hashSteps(){let h='';try{h=decodeURIComponent(location.hash)}catch(e){h=location.hash}
+  if(!h.startsWith('#skritt')||h==='#skritt')return false;const r=parseSteps(h);if(!r)return false;applySteps(r);
+  try{history.replaceState(null,'','#skritt')}catch(e){}return true}
+$('stPaste').onclick=async()=>{let t='';try{t=await navigator.clipboard.readText()}catch(e){toast('Fikk ikke lese utklippstavlen. Trykk «Tillat lim inn» når iPhonen spør.');return}
+  const r=parseSteps(t);if(!r){toast('Fant ingen skritt fra snarveien på utklippstavlen');return}applySteps(r)};
+function toSteps(){if(hashSteps())return;if(location.hash!=='#skritt')return;$('skritt').scrollIntoView({block:'start'});try{$('stIn').focus({preventScroll:true})}catch(e){}}
+addEventListener('hashchange',toSteps);setTimeout(toSteps,300);
+}
+</script>
+</body>
+</html>
