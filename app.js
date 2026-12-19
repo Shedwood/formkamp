@@ -126,13 +126,39 @@ function render(){
   const got=BADGES.filter(b=>S.badges[b[0]]).length;$('bdSub').textContent=got+' av '+BADGES.length+' låst opp';
   $('badges').innerHTML=BADGES.map((b,i)=>{const on=!!S.badges[b[0]];return `<div class="badge${on?'':' off'}">${badgeSvg(i,on)}<b>${b[1]}</b>${b[2]}</div>`}).join('');
   // log
-  const recent=S.log.slice().sort((a,b)=>b.d.localeCompare(a.d)||b.t-a.t).slice(0,12);
-  $('log').innerHTML=recent.length?recent.map(e=>`<li><div class="what">${esc(e.type)}<small>${parseD(e.d).toLocaleDateString('nb-NO',{weekday:'short',day:'numeric',month:'short'})} · ${e.min} min${e.km?' · '+fkm(e.km)+' km':''} · ${(e.lv||e.int)>=2?'knallhardt':(e.lv||e.int)>=1.5?'middels':'rolig'}</small></div><span>+${e.xp} XP</span><button class="btn-ghost" data-del="${e.t}" aria-label="Slett">Slett</button></li>`).join(''):'<li class="muted">Ingen økter ennå. Start en økt eller logg noe du har gjort.</li>';
-  const tm=S.log.reduce((a,e)=>a+e.min,0),tk=Math.round(S.log.reduce((a,e)=>a+(e.km||0),0)*10)/10;
-  $('tot').innerHTML=`<div><b>${Math.floor(tm/60)} t ${tm%60} m</b>trent totalt</div><div><b>${S.log.length}</b>økter</div><div><b>${fkm(tk)} km</b>tilbakelagt</div><div><b>${S.best}</b>lengste rekke (dager)</div><div><b>${Object.keys(S.bosses).length}</b>bosser slått</div>`;
+  renderHist();
   $('sync').textContent='Lagret på denne telefonen';
   for(const id of['bStart','bLog'])$(id).disabled=!ready;
 }
+
+/* ---------- history ---------- */
+let hWeeks=4,hType='';
+function renderHist(){
+  const k=dkey(),m0=monday(k);
+  // ukeoversikt: siste 8 uker
+  const wk=[];for(let i=7;i>=0;i--){const m=addD(m0,-7*i);let min=0,st=0,sd=0;for(let d=0;d<7;d++){const x=addD(m,d);min+=minsOn(x);if(S.steps[x]){st+=S.steps[x];sd++}}wk.push({m,min,st:sd?Math.round(st/sd):0,w:isoWeek(m).w,boss:!!S.bosses[isoWeek(m).key]})}
+  const mx=Math.max(S.goal,...wk.map(w=>w.min));
+  $('hWeeks').innerHTML=wk.map(w=>`<div class="hw${w.m===m0?' now':''}" title="Uke ${w.w}: ${w.min} min"><span class="hv">${w.min}</span><i style="height:${Math.max(2,Math.round(w.min/mx*100))}px" class="${w.min>=S.goal?'ok':''}"></i><span class="hl">${w.boss?'★ ':''}u${w.w}</span></div>`).join('')+`<div class="hgoal" style="bottom:${10+19+Math.round(S.goal/mx*100)}px"><span>mål ${S.goal}</span></div>`;
+  // filter
+  const types=[...new Set(S.log.map(e=>e.type))];
+  if(hType&&!types.includes(hType))hType='';
+  $('hFilter').innerHTML=types.length>1?['',...types].map(t=>`<button type="button" data-ht="${esc(t)}" aria-pressed="${t===hType}">${t?esc(t):'Alle'}</button>`).join(''):'';
+  // økter gruppert per uke
+  const list=S.log.filter(e=>!hType||e.type===hType).sort((a,b)=>b.d.localeCompare(a.d)||b.t-a.t);
+  const groups=new Map();for(const e of list){const m=monday(e.d);if(!groups.has(m))groups.set(m,[]);groups.get(m).push(e)}
+  const keys=[...groups.keys()],shown=keys.slice(0,hWeeks);
+  const fdate=d=>parseD(d).toLocaleDateString('nb-NO',{weekday:'short',day:'numeric',month:'short'});
+  const int=e=>(e.lv||e.int)>=2?'knallhardt':(e.lv||e.int)>=1.5?'middels':'rolig';
+  $('log').innerHTML=list.length?shown.map(m=>{const es=groups.get(m),w=isoWeek(m),tm=es.reduce((a,e)=>a+e.min,0),km=es.reduce((a,e)=>a+(e.km||0),0);
+    return `<li class="wkh"><b>Uke ${w.w}${w.y!==isoWeek(k).y?' '+w.y:''}</b><span>${es.length} ${es.length===1?'økt':'økter'} · ${tm} min${km?' · '+fkm(Math.round(km*10)/10)+' km':''}${S.bosses[w.key]?' · boss slått ★':''}</span></li>`+
+      es.map(e=>`<li><div class="what">${esc(e.type)}<small>${fdate(e.d)} · ${e.min} min${e.km?' · '+fkm(e.km)+' km':''} · ${int(e)}</small></div><span>+${e.xp} XP</span><button class="btn-ghost" data-del="${e.t}" aria-label="Slett">Slett</button></li>`).join('')}).join('')
+    :`<li class="muted">${hType?'Ingen økter av denne typen.':'Ingen økter ennå. Start en økt eller logg noe du har gjort.'}</li>`;
+  $('hMore').hidden=keys.length<=hWeeks;$('hMore').textContent=`Vis eldre (${keys.length-hWeeks} uker til)`;
+  const tm=S.log.reduce((a,e)=>a+e.min,0),tk=Math.round(S.log.reduce((a,e)=>a+(e.km||0),0)*10)/10;
+  const stv=Object.values(S.steps),stt=stv.reduce((a,n)=>a+n,0);
+  $('tot').innerHTML=`<div><b>${Math.floor(tm/60)} t ${tm%60} m</b>trent totalt</div><div><b>${S.log.length}</b>økter</div><div><b>${fkm(tk)} km</b>tilbakelagt</div><div><b>${stt.toLocaleString('nb-NO')}</b>skritt totalt${stv.length?` · snitt ${Math.round(stt/stv.length).toLocaleString('nb-NO')} per dag`:''}</div><div><b>${S.best}</b>lengste rekke (dager)</div><div><b>${Object.keys(S.bosses).length}</b>bosser slått</div>`}
+$('hMore').onclick=()=>{hWeeks+=4;renderHist()};
+$('hFilter').onclick=e=>{const b=e.target.closest('[data-ht]');if(!b)return;hType=b.dataset.ht;hWeeks=4;renderHist()};
 
 /* ---------- game logic ---------- */
 function gain(xp,coins,msg){
