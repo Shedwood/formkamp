@@ -49,7 +49,9 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 .muted{color:var(--soft)}
 /* top band */
 .top{background:var(--red);color:#fff}
-.jump{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:2px solid var(--line);padding-top:env(safe-area-inset-top)}
+.jump{position:sticky;top:env(safe-area-inset-top);z-index:20;background:var(--bg);border-bottom:2px solid var(--line)}
+.sbcover{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--bg);z-index:21;visibility:hidden}
+.stuck .sbcover{visibility:visible}
 .jump .wrap{display:flex;gap:8px;overflow-x:auto;padding-block:8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .jump .wrap::-webkit-scrollbar{display:none}
 .jump button,.pjump button{flex:none;min-height:36px;padding:6px 14px;border-radius:999px;background:var(--card);color:var(--ink);border:2px solid var(--line);font-weight:700;font-size:15px;white-space:nowrap}
@@ -215,6 +217,7 @@ dialog::backdrop{background:rgba(10,8,6,.7)}
   <button class="btn-ghost" id="bSet" style="color:#fff">Profil</button>
 </div></header>
 
+<div class="sbcover" aria-hidden="true"></div>
 <nav class="jump" id="jump" aria-label="Hopp til"><div class="wrap">
   <button type="button" data-j="arena">Trening</button><button type="button" data-j="skritt">Skritt</button><button type="button" data-j="plan" id="jPlan">Min plan</button><button type="button" data-j="utfordringer">Utfordringer</button><button type="button" data-j="belonning">Belønninger</button><button type="button" data-j="merker">Merker</button><button type="button" data-j="historikk">Historikk</button>
 </div></nav>
