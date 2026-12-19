@@ -48,7 +48,7 @@ const BADGES=[
  ['stp1m','Millionær','1 million skritt totalt',s=>Object.values(s.steps).reduce((a,n)=>a+n,0)>=1e6],
  ['treat','Belønnet','Løs inn en belønning',s=>s.redeemed>=1]];
 
-const fresh=()=>({v:1,name:'',gentle:false,goal:150,stepGoal:8000,steps:{},xp:0,coins:0,best:0,log:[],done:{},rewards:[{id:'r1',name:'Kaffe og bolle på kafé',cost:80,n:0},{id:'r2',name:'Ny treningstopp',cost:400,n:0},{id:'r3',name:'Massasje',cost:900,n:0}],badges:{},bosses:{},redeemed:0,bonus:{}});
+const fresh=()=>({v:1,name:'',gentle:false,goal:150,stepGoal:8000,steps:{},plan:null,planChk:{},xp:0,coins:0,best:0,log:[],done:{},rewards:[{id:'r1',name:'Kaffe og bolle på kafé',cost:80,n:0},{id:'r2',name:'Ny treningstopp',cost:400,n:0},{id:'r3',name:'Massasje',cost:900,n:0}],badges:{},bosses:{},redeemed:0,bonus:{}});
 let S=fresh(),ready=false,mode='lokal',docRef=null;
 const LS='formkamp-v1';
 
@@ -91,6 +91,7 @@ function badgeSvg(i,on){const c=on?['#ffc83d','#e8432b','#fff'][i%3]:'#ffffff';r
 
 /* ---------- render ---------- */
 function render(){
+  renderPlan();
   const lv=level(S.xp),t=title(lv.l),nt=nextTitle(lv.l),k=dkey();
   $('sLvl').textContent=lv.l;$('sXp').style.width=(lv.rest/lv.need*100)+'%';$('sXpTxt').textContent=lv.rest+' / '+lv.need+' XP';
   $('sCoins').textContent=S.coins;$('sStreak').textContent=streak();
@@ -250,6 +251,58 @@ $('tSkip').onclick=()=>{if(T){T.left=0;tick(true)}};
 $('tStop').onclick=()=>{if(T)finish(false)};
 $('dTim').addEventListener('cancel',e=>{e.preventDefault();if(T)finish(false)});
 
+/* ---------- personal plan: imported by the user, stored only on this phone ---------- */
+function normPlan(o){
+  if(!o||typeof o!=='object'||Array.isArray(o))return null;
+  const str=(v,n)=>typeof v==='string'?v.slice(0,n):'',arr=(v,n)=>Array.isArray(v)?v.slice(0,n):[];
+  const strs=(v,n,l)=>arr(v,n).map(x=>str(x,l)).filter(Boolean);
+  const p={title:str(o.title,60)||'Min plan',since:/^\d{4}-\d{2}-\d{2}$/.test(o.since)&&o.since<=dkey()?o.since:dkey(),tip:str(o.tip,400),week:null,milestone:null,sections:[]};
+  const w=arr(o.week,7);if(w.length===7)p.week=w.map(d=>({a:str(d&&d.a,80),t:str(d&&d.t,30)}));
+  if(o.milestone&&typeof o.milestone==='object'){const d=Math.round(+o.milestone.days);if(d>=7&&d<=365)p.milestone={days:d,h:str(o.milestone.h,60),items:strs(o.milestone.items,10,200)}}
+  for(const sec of arr(o.sections,12)){if(!sec||typeof sec!=='object')continue;const x={h:str(sec.h,60),blocks:[]};
+    for(const b of arr(sec.blocks,30)){if(!b||typeof b!=='object')continue;const k=b.k;
+      if(k==='p'||k==='note'){const t=str(b.s,600);if(t)x.blocks.push({k,s:t})}
+      else if(k==='ul'||k==='ol'||k==='check'){const it=strs(b.items,60,200);if(it.length)x.blocks.push({k,g:str(b.g,60),items:it})}
+      else if(k==='table'){const rows=arr(b.rows,30).map(r=>strs(r,4,200));x.blocks.push({k,head:strs(b.head,4,60),rows:rows.filter(r=>r.length)})}
+      else if(k==='recipes'){const it=arr(b.items,12).filter(r=>r&&typeof r==='object').map(r=>({n:str(r.n,80),steps:strs(r.steps,10,300)})).filter(r=>r.n);if(it.length)x.blocks.push({k,items:it})}}
+    if(x.h||x.blocks.length)p.sections.push(x)}
+  return p.sections.length||p.week?p:null}
+const rich=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+const DOW=['Mandag','Tirsdag','Onsdag','Torsdag','Fredag','Lørdag','Søndag'];
+function renderPlan(){
+  const P=S.plan;$('planEmpty').hidden=!!P;$('planBody').hidden=!P;$('planOff').hidden=!P;
+  if(!P){$('planBody').innerHTML='';return}
+  $('planTitle').textContent=P.title;
+  const di=(new Date().getDay()+6)%7,days=Math.floor((parseD(dkey())-parseD(P.since))/864e5);let h='';
+  if(P.week){const d=P.week[di];const str=/styrke/i.test(d.a);
+    h+=`<div class="ptoday"><div class="muted">I dag, ${DOW[di].toLowerCase()}</div><h3>${esc(d.a)}</h3><div class="ptime">${esc(d.t)}</div>${P.tip?`<p>${rich(P.tip)}</p>`:''}
+      <div class="row"><button type="button" class="btn-red" data-pa="tour">Start GPS-tur</button>${str?'<button type="button" class="btn" data-pa="str">Logg styrkeøkt</button>':'<button type="button" class="btn-ghost" data-pa="log">Logg økt</button>'}</div></div>`}
+  if(P.milestone&&days>=P.milestone.days)h+=`<div class="pmile"><b>${esc(P.milestone.h||'Tid for å øke')}</b><ul>${P.milestone.items.map(x=>`<li>${rich(x)}</li>`).join('')}</ul></div>`;
+  else if(P.milestone)h+=`<div class="muted" style="margin:10px 0 0">Dag ${days+1} av planen. Om ${P.milestone.days-days} dager er det tid for å øke.</div>`;
+  if(P.week)h+=`<details class="pd"><summary>Ukeplan</summary><table class="pt"><tbody>${P.week.map((d,i)=>`<tr${i===di?' class="on"':''}><td>${DOW[i]}</td><td>${esc(d.a)}</td><td>${esc(d.t)}</td></tr>`).join('')}</tbody></table></details>`;
+  P.sections.forEach((sec,si)=>{h+=`<details class="pd"><summary>${esc(sec.h||'Mer')}</summary>`;
+    sec.blocks.forEach((b,bi)=>{
+      if(b.k==='p')h+=`<p>${rich(b.s)}</p>`;else if(b.k==='note')h+=`<p class="pnote">${rich(b.s)}</p>`;
+      else if(b.k==='ul'||b.k==='ol')h+=(b.g?`<h4>${esc(b.g)}</h4>`:'')+`<${b.k}>${b.items.map(x=>`<li>${rich(x)}</li>`).join('')}</${b.k}>`;
+      else if(b.k==='check')h+=(b.g?`<h4>${esc(b.g)}</h4>`:'')+`<div class="pchk">${b.items.map((x,ii)=>{const id=`s${si}b${bi}i${ii}`;return `<label class="chk"><input type="checkbox" data-pc="${id}"${S.planChk[id]?' checked':''}><span>${rich(x)}</span></label>`}).join('')}</div>`;
+      else if(b.k==='table')h+=`<table class="pt">${b.head.length?`<thead><tr>${b.head.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead>`:''}<tbody>${b.rows.map(r=>`<tr>${r.map(x=>`<td>${rich(x)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+      else if(b.k==='recipes')h+=b.items.map(r=>`<details class="prec"><summary>${esc(r.n)}</summary><ol>${r.steps.map(x=>`<li>${rich(x)}</li>`).join('')}</ol></details>`).join('')});
+    if(sec.blocks.some(b=>b.k==='check'))h+=`<button type="button" class="btn-ghost" data-pa="reset" data-s="${si}" style="margin-top:10px">Fjern alle haker</button>`;
+    h+='</details>'});
+  $('planBody').innerHTML=h}
+$('planBody').addEventListener('change',e=>{const id=e.target.dataset&&e.target.dataset.pc;if(!id)return;if(e.target.checked)S.planChk[id]=1;else delete S.planChk[id];save()});
+$('planBody').addEventListener('click',e=>{const b=e.target.closest('[data-pa]');if(!b)return;const a=b.dataset.pa;
+  if(a==='tour')$('bTour').click();else if(a==='str')openLog(3,20);else if(a==='log')openLog(1,30);
+  else if(a==='reset'){const pre='s'+b.dataset.s+'b';for(const k of Object.keys(S.planChk))if(k.startsWith(pre))delete S.planChk[k];save();renderPlan();const d=$('planBody').querySelectorAll('details.pd')[+b.dataset.s+(S.plan.week?1:0)];if(d)d.open=true}});
+function loadPlan(txt){let o;try{o=JSON.parse(String(txt).trim())}catch(e){toast('Fant ingen gyldig plan i teksten');return}
+  if(!o||o.formkampPlan!==1){toast('Fant ingen gyldig plan i teksten');return}
+  const p=normPlan(o);if(!p){toast('Planen er tom');return}
+  const go=async()=>{if(S.plan&&!(await ask('Erstatte planen?','Den nye planen erstatter den du har nå.')))return;
+    S.plan=p;S.planChk={};save();renderPlan();$('planIn').value='';toast('Planen er lagret på denne telefonen');$('plan').scrollIntoView({block:'start'})};go()}
+$('planFile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;if(f.size>200000){toast('Filen er for stor til å være en plan');return}const r=new FileReader();r.onload=()=>loadPlan(r.result);r.readAsText(f)});
+$('planLoad').onclick=()=>loadPlan($('planIn').value);
+$('planOff').onclick=async()=>{if(!(await ask('Fjerne planen?','Planen slettes fra denne telefonen. Treningsloggen og fremgangen din blir ikke rørt.')))return;S.plan=null;S.planChk={};save();renderPlan();toast('Planen er fjernet')};
+
 /* ---------- backup ---------- */
 $('bakCopy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S));toast('Fremgangen er kopiert. Lim den inn, og kopier noe annet etterpå så den ikke blir liggende på utklippstavlen.')}catch(e){$('bakIn').value=JSON.stringify(S);$('bakIn').select();toast('Kunne ikke kopiere. Teksten står i feltet, kopier den selv.')}};
 $('bakLoad').onclick=async()=>{let o;try{o=JSON.parse($('bakIn').value.trim())}catch(e){toast('Teksten er ikke en gyldig sikkerhetskopi');return}
@@ -312,6 +365,7 @@ function norm(o){const f=fresh();if(!o||typeof o!=='object'||Array.isArray(o))re
   for(const[k,v]of Object.entries(obj(o.badges)))if(BIDS.has(k))f.badges[k]=num(v,1,1e14,1);
   for(const[k,v]of Object.entries(obj(o.bosses)))if(/^\d{4}-W\d{2}$/.test(k))f.bosses[k]=num(v,1,1e14,1);
   for(const k of Object.keys(obj(o.bonus)))if(/^[\w-]{1,40}$/.test(k))f.bonus[k]=1;
+  f.plan=normPlan(o.plan);if(f.plan)for(const k of Object.keys(obj(o.planChk)))if(/^s\d{1,2}b\d{1,2}i\d{1,2}$/.test(k))f.planChk[k]=1;
   for(const[k,v]of Object.entries(obj(o.steps))){const n=Math.round(num(v,0,150000));if(isD(k)&&n>0)f.steps[k]=n}
   return f}
 function readLocal(){try{const r=localStorage.getItem(LS);return r?JSON.parse(r):null}catch(e){return null}}

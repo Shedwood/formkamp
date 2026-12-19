@@ -110,6 +110,31 @@ section{padding:44px 0}
 .chal.done{border-color:var(--blued)}
 .chal.done button{background:var(--blue);color:#fff}
 .band2{background:var(--blue);color:#fff}
+.plan{padding-bottom:20px}
+.ptoday{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:18px}
+.ptoday h3{font-family:Archivo;font-weight:800;font-size:22px;margin:4px 0 0}
+.ptoday .ptime{font-weight:700;color:var(--red,#e8432b)}
+.ptoday p{margin:10px 0 0;font-size:15px}
+.ptoday .row{margin-top:14px}
+.pmile{background:#fff6d6;border:2px solid #e9cf6a;border-radius:14px;padding:12px 16px;margin-top:12px}
+.pmile ul{margin:6px 0 0;padding-left:20px}
+.pd{border-top:2px solid var(--line);padding:12px 0;margin-top:12px}
+.pd>summary{font-weight:800;font-size:18px;cursor:pointer;min-height:32px}
+.pd h4{margin:14px 0 6px}
+.pd ol,.pd ul{padding-left:22px;margin:8px 0}
+.pd li{margin:4px 0}
+.pnote{background:#fff6d6;border-radius:10px;padding:10px 12px}
+.pt{width:100%;border-collapse:collapse;margin:8px 0;font-size:15px}
+.pt td,.pt th{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
+.pt tr.on td{font-weight:800;background:#fff6d6}
+.prec{margin:6px 0;border:2px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--card)}
+.prec>summary{font-weight:700;cursor:pointer}
+.pchk{display:flex;flex-direction:column;gap:8px}
+label.chk{display:flex;gap:12px;align-items:flex-start;cursor:pointer}
+label.chk input{width:24px;height:24px;min-height:0;flex:none;margin:0;padding:0;accent-color:var(--red,#e8432b)}
+.pfile{border-radius:12px;min-height:44px;padding:10px 18px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;position:relative;overflow:hidden}
+.pfile input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;min-height:0}
+.pfile:focus-within{outline:3px solid var(--blued);outline-offset:2px}
 .band2 .muted{color:#cfd7ff}
 .band2 input{background:#fff;color:#1b1712;border-color:#fff}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px}
@@ -237,6 +262,19 @@ dialog::backdrop{background:rgba(10,8,6,.7)}
   </div>
   <div class="sweek" id="stWeek" aria-label="Skritt siste 7 dager"></div>
 </div></div>
+
+<section id="plan" class="plan"><div class="wrap">
+  <div class="head"><div><h2 id="planTitle">Min plan</h2><div class="muted">Lagret bare på denne telefonen.</div></div><button type="button" class="btn-ghost" id="planOff" hidden>Fjern plan</button></div>
+  <div id="planEmpty">
+    <p style="margin-top:0">Hent inn en plan med kosthold og trening. Den vises her, med dagens økt øverst.</p>
+    <label class="btn-red pfile">Velg planfil<input type="file" id="planFile"></label>
+    <details class="pd"><summary>Eller lim inn planen som tekst</summary>
+      <textarea id="planIn" rows="4" style="font:14px/1.4 monospace;width:100%;border:2px solid var(--line);border-radius:10px;padding:8px;background:var(--card);color:var(--ink)"></textarea>
+      <button type="button" class="btn-ghost" id="planLoad" style="margin-top:8px">Hent inn</button>
+    </details>
+  </div>
+  <div id="planBody" hidden></div>
+</div></section>
 
 <section><div class="wrap">
   <div class="head"><div><h2>Dagens utfordringer</h2><div class="muted" id="cSub">Nye hver dag. Klar alle tre for 30 bonusmynter.</div></div><div class="muted" id="cCount">0 av 3</div></div>

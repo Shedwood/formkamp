@@ -1,5 +1,5 @@
 // Formkamp offline-støtte. Henter bare appens egne filer, sender aldri data ut.
-const V = 'formkamp-v5';
+const V = 'formkamp-v6';
 const FILES = ['./', 'index.html', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
   'fonts/archivo-latin-400-normal.woff2', 'fonts/archivo-latin-600-normal.woff2', 'fonts/archivo-latin-800-normal.woff2', 'fonts/archivo-black-latin-400-normal.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(FILES))); self.skipWaiting(); });
